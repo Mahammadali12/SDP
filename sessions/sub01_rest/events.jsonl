@@ -1,0 +1,2 @@
+{"kind": "session_start", "host_monotonic_ns": 7677216847322, "host_wall_iso": "2026-11-28T12:31:58.403044+00:00", "name": "sub01_rest", "transport": "ble"}
+{"kind": "connected", "host_monotonic_ns": 7680695272412, "host_wall_iso": "2026-11-28T12:32:01.881470+00:00", "mtu": 23, "battery": 90}

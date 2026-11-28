@@ -1,0 +1,57 @@
+{
+  "device": "E5:93:92:94:7A:8C",
+  "device_name": "E5:93:92:94:7A:8C",
+  "transport": "ble",
+  "nominal_rates_hz": {
+    "eeg": 250.0,
+    "ppg": 50.0,
+    "acc": 30.0
+  },
+  "device_clock_hz": 32768.0,
+  "eeg_uv_per_lsb": 0.04006426017255706,
+  "units_unverified": [
+    "ppg_raw",
+    "acc_raw"
+  ],
+  "host_time_is_reference": true,
+  "filtering": "none",
+  "byte_layout_source": "link_band_sdk/python_core/app/core/device.py:609-800",
+  "session_name": "sub02_eyes",
+  "started_at": "2026-11-28T13:54:57.205395+00:00",
+  "status": "complete",
+  "sample_counts": {
+    "eeg": 72725,
+    "ppg": 14868,
+    "acc": 7530
+  },
+  "disconnect_count": 3,
+  "disconnects": [
+    {
+      "start_s": 128.658,
+      "duration_s": 7.332
+    },
+    {
+      "start_s": 238.643,
+      "duration_s": 31.639
+    },
+    {
+      "start_s": 360.793,
+      "duration_s": 7.01
+    }
+  ],
+  "payload_lengths": {
+    "eeg": {
+      "179": 2909
+    },
+    "ppg": {
+      "172": 531
+    },
+    "acc": {
+      "184": 251
+    }
+  },
+  "duration_s": 370.007,
+  "start_monotonic_ns": 12656019083406,
+  "error": null,
+  "ended_at": "2026-11-28T14:01:07.214671+00:00"
+}

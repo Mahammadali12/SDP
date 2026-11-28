@@ -1,4 +1,3 @@
 link_band_sdk/
 .venv-lb/
 __pycache__/
-sessions/

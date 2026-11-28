@@ -1,0 +1,17 @@
+{"kind": "session_start", "host_monotonic_ns": 12656019659205, "host_wall_iso": "2026-11-28T13:54:57.205855+00:00", "name": "sub02_eyes", "transport": "ble"}
+{"kind": "connected", "host_monotonic_ns": 12661644122650, "host_wall_iso": "2026-11-28T13:55:02.830321+00:00", "mtu": 23, "battery": 85}
+{"kind": "disconnected", "host_monotonic_ns": 12785233534779, "host_wall_iso": "2026-11-28T13:57:06.419732+00:00", "at_elapsed_s": 128.658}
+{"kind": "reconnected", "host_monotonic_ns": 12792009028040, "host_wall_iso": "2026-11-28T13:57:13.195225+00:00", "downtime_s": 7.332}
+{"kind": "stream_stalled", "host_monotonic_ns": 12792015593932, "host_wall_iso": "2026-11-28T13:57:13.201791+00:00", "stream": "ppg", "silent_for_s": 8.2}
+{"kind": "stream_stalled", "host_monotonic_ns": 12792015735819, "host_wall_iso": "2026-11-28T13:57:13.201932+00:00", "stream": "acc", "silent_for_s": 9.0}
+{"kind": "disconnected", "host_monotonic_ns": 12895212243561, "host_wall_iso": "2026-11-28T13:58:56.398441+00:00", "at_elapsed_s": 238.643}
+{"kind": "connect_failed", "host_monotonic_ns": 12899442721965, "host_wall_iso": "2026-11-28T13:59:00.628919+00:00", "message": "could not subscribe to acc: [org.bluez.Error.Failed] Operation failed with ATT error: 0x0e (Unlikely Error)", "retry_in_s": 1.0}
+{"kind": "connect_failed", "host_monotonic_ns": 12907857620395, "host_wall_iso": "2026-11-28T13:59:09.043818+00:00", "message": "could not subscribe to acc: [org.bluez.Error.Failed] Operation failed with ATT error: 0x0e (Unlikely Error)", "retry_in_s": 2.0}
+{"kind": "connect_failed", "host_monotonic_ns": 12930116405825, "host_wall_iso": "2026-11-28T13:59:31.302603+00:00", "message": "", "retry_in_s": 4.0}
+{"kind": "reconnected", "host_monotonic_ns": 12939496379009, "host_wall_iso": "2026-11-28T13:59:40.682576+00:00", "downtime_s": 31.639}
+{"kind": "stream_stalled", "host_monotonic_ns": 12939500312951, "host_wall_iso": "2026-11-28T13:59:40.686509+00:00", "stream": "ppg", "silent_for_s": 45.7}
+{"kind": "stream_stalled", "host_monotonic_ns": 12939500419327, "host_wall_iso": "2026-11-28T13:59:40.686615+00:00", "stream": "acc", "silent_for_s": 46.6}
+{"kind": "disconnected", "host_monotonic_ns": 13017361588310, "host_wall_iso": "2026-11-28T14:00:58.547785+00:00", "at_elapsed_s": 360.793}
+{"kind": "reconnected", "host_monotonic_ns": 13023822328546, "host_wall_iso": "2026-11-28T14:01:05.008526+00:00", "downtime_s": 7.01}
+{"kind": "stream_stalled", "host_monotonic_ns": 13023826044225, "host_wall_iso": "2026-11-28T14:01:05.012241+00:00", "stream": "ppg", "silent_for_s": 7.9}
+{"kind": "stream_stalled", "host_monotonic_ns": 13023826143793, "host_wall_iso": "2026-11-28T14:01:05.012340+00:00", "stream": "acc", "silent_for_s": 8.3}
