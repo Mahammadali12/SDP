@@ -1,0 +1,192 @@
+{
+  "session_name": "sub02_eyes",
+  "session_duration_s": 362.35505743020985,
+  "fs_eeg_hz": 250.06105006097897,
+  "fs_acc_hz": 25.22426357384819,
+  "config": {
+    "eeg_uv_per_lsb": 0.04006426017255706,
+    "dev_clock_hz": 32768.0,
+    "max_host_gap_s": 3.0,
+    "window_s": 4.0,
+    "step_s": 1.0,
+    "flat_std_uv": 0.5,
+    "flat_win_s": 0.1,
+    "glitch_uv": 8000.0,
+    "glitch_dilate_s": 0.3,
+    "settle_slope_uv_per_s": 100.0,
+    "settle_win_s": 1.0,
+    "settle_dilate_s": 1.0,
+    "blink_band_hz": [
+      0.5,
+      8.0
+    ],
+    "blink_prom_uv": 80.0,
+    "blink_width_s": [
+      0.04,
+      0.6
+    ],
+    "blink_match_tol_s": 0.02,
+    "acc_roll_s": 2.0,
+    "acc_step_raw": 768,
+    "acc_giant_raw": 3000,
+    "band_removed_stuck_s": 0.5,
+    "band_removed_horizon_s": 3.0,
+    "muscle_band_hz": [
+      30.0,
+      90.0
+    ],
+    "muscle_min_s": 1.0,
+    "muscle_mad_mult": 6.0,
+    "alpha_band_hz": [
+      8.0,
+      13.0
+    ],
+    "beta_band_hz": [
+      13.0,
+      30.0
+    ],
+    "total_band_hz": [
+      1.0,
+      40.0
+    ],
+    "closed_alpha_rel": 0.25,
+    "closed_alpha_over_1f": 1.3,
+    "open_alpha_rel": 0.15,
+    "open_alpha_over_1f": 1.05,
+    "default_block_s": 30.0
+  },
+  "segments": [
+    {
+      "stream": "eeg",
+      "start_s": 0.0,
+      "end_s": 122.56933471679622,
+      "duration_s": 122.56933471679622,
+      "n_samples": 29600
+    },
+    {
+      "stream": "eeg",
+      "start_s": 130.27118945466282,
+      "end_s": 232.6319670425528,
+      "duration_s": 102.36077758788997,
+      "n_samples": 24275
+    },
+    {
+      "stream": "eeg",
+      "start_s": 277.8445787967885,
+      "end_s": 354.86673333780345,
+      "duration_s": 77.02215454101497,
+      "n_samples": 18800
+    },
+    {
+      "stream": "eeg",
+      "start_s": 362.1590747641949,
+      "end_s": 362.35505743020985,
+      "duration_s": 0.19598266601497016,
+      "n_samples": 50
+    },
+    {
+      "stream": "acc",
+      "start_s": 0.6822419804229867,
+      "end_s": 121.99040644982415,
+      "duration_s": 121.30816446940116,
+      "n_samples": 3060
+    },
+    {
+      "stream": "acc",
+      "start_s": 130.95223204624926,
+      "end_s": 231.9991355293223,
+      "duration_s": 101.04690348307304,
+      "n_samples": 2550
+    },
+    {
+      "stream": "acc",
+      "start_s": 278.5122394037171,
+      "end_s": 354.56576520124327,
+      "duration_s": 76.05352579752616,
+      "n_samples": 1920
+    }
+  ],
+  "usable": {
+    "ch1_s": 0.003999023437501137,
+    "ch2_s": 0.0,
+    "both_s": 0.0,
+    "ch1_pct": 0.0011036201525271535,
+    "ch2_pct": 0.0,
+    "both_pct": 0.0,
+    "session_duration_s": 362.35505743020985
+  },
+  "detector_counts": {
+    "blinks": 36,
+    "acc_events": 109,
+    "band_removed_or_put_on": 6,
+    "muscle_events": 2,
+    "real_disconnects": 5,
+    "logged_disconnects": 0
+  },
+  "disconnects": {
+    "logged": [],
+    "real": [
+      {
+        "start_s": 122.56933471679622,
+        "end_s": 130.27118945466282,
+        "duration_s": 7.701854737866597,
+        "stream": "eeg",
+        "type": "disconnect_gap",
+        "channel": "eeg",
+        "size": 7.701854737866597,
+        "confidence": 1.0
+      },
+      {
+        "start_s": 232.6319670425528,
+        "end_s": 277.8445787967885,
+        "duration_s": 45.212611754235695,
+        "stream": "eeg",
+        "type": "disconnect_gap",
+        "channel": "eeg",
+        "size": 45.212611754235695,
+        "confidence": 1.0
+      },
+      {
+        "start_s": 354.86673333780345,
+        "end_s": 362.1590747641949,
+        "duration_s": 7.292341426391431,
+        "stream": "eeg",
+        "type": "disconnect_gap",
+        "channel": "eeg",
+        "size": 7.292341426391431,
+        "confidence": 1.0
+      },
+      {
+        "start_s": 121.99040644982415,
+        "end_s": 130.95223204624926,
+        "duration_s": 8.961825596425115,
+        "stream": "acc",
+        "type": "disconnect_gap",
+        "channel": "acc",
+        "size": 8.961825596425115,
+        "confidence": 1.0
+      },
+      {
+        "start_s": 231.9991355293223,
+        "end_s": 278.5122394037171,
+        "duration_s": 46.5131038743948,
+        "stream": "acc",
+        "type": "disconnect_gap",
+        "channel": "acc",
+        "size": 46.5131038743948,
+        "confidence": 1.0
+      }
+    ]
+  },
+  "state_summary": {
+    "n_windows": 287,
+    "n_open": 0,
+    "n_closed": 0,
+    "n_unknown": 287
+  },
+  "validation": null,
+  "blink_prf": null,
+  "warnings": [
+    "ACC rate measured from device clock is 25.22 Hz (not 30 Hz); rolling window scaled accordingly."
+  ]
+}

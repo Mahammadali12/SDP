@@ -1,0 +1,44 @@
+{
+  "session_name": "sub03-final-test",
+  "recording_started_at": "2026-11-30T16:14:31.561167+00:00",
+  "duration_s": 802.222,
+  "valid_windows": 768,
+  "total_windows": 768,
+  "model": {
+    "model": "2-component Gaussian mixture on log(alpha_relative)",
+    "low_alpha_mean": 0.0183723896063525,
+    "high_alpha_mean": 0.07761194360152673,
+    "separation_over_pooled_sd": 2.873925581490412,
+    "interpretation": "high alpha is labelled likely_eyes_closed; low alpha likely_eyes_open",
+    "warning": "Unsupervised labels are hypotheses, not ground truth."
+  },
+  "hypothesis_results": [
+    {
+      "hypothesis": "H1",
+      "status": "SUPPORTED_BY_UNSUPERVISED_PATTERN",
+      "evidence": "High-alpha cluster / low-alpha cluster mean relative alpha ratio=4.441. No labels available."
+    },
+    {
+      "hypothesis": "H2",
+      "status": "SUPPORTED_BY_UNSUPERVISED_PATTERN",
+      "evidence": "Same inverse-state contrast as H1; this is not independent confirmation (ratio=4.441)."
+    },
+    {
+      "hypothesis": "H3",
+      "status": "CANDIDATE_SEPARATION",
+      "evidence": "Two-cluster alpha separation=2.873925581490412."
+    },
+    {
+      "hypothesis": "H4",
+      "status": "CANDIDATE_TRANSITIONS_FOUND",
+      "evidence": "98 adjacent window state changes. Window overlap limits timing precision."
+    },
+    {
+      "hypothesis": "H5",
+      "status": "NO_LARGE_MOTION_EFFECT_OBSERVED",
+      "evidence": "Median alpha-relative difference between lower/higher motion windows=6.1%. Not proof of movement invariance."
+    }
+  ],
+  "technical_disconnections": [],
+  "interpretation_warning": "Candidate events are inferred from unsupervised frontal EEG alpha features. Without externally recorded eyes-open/closed labels, H1-H5 cannot be scientifically validated. High alpha is not definitive evidence of eyes closed, especially with prefrontal electrodes."
+}

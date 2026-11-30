@@ -1,0 +1,106 @@
+{
+  "session_name": "sub03-final-test",
+  "session_duration_s": 796.0558614244906,
+  "fs_eeg_hz": 249.83226593445235,
+  "fs_acc_hz": 25.233328199570614,
+  "config": {
+    "eeg_uv_per_lsb": 0.04006426017255706,
+    "dev_clock_hz": 32768.0,
+    "max_host_gap_s": 3.0,
+    "window_s": 4.0,
+    "step_s": 1.0,
+    "flat_std_uv": 0.5,
+    "flat_win_s": 0.1,
+    "glitch_uv": 8000.0,
+    "glitch_dilate_s": 0.3,
+    "settle_slope_uv_per_s": 100.0,
+    "settle_win_s": 1.0,
+    "settle_dilate_s": 1.0,
+    "blink_band_hz": [
+      0.5,
+      8.0
+    ],
+    "blink_prom_uv": 80.0,
+    "blink_width_s": [
+      0.04,
+      0.6
+    ],
+    "blink_match_tol_s": 0.02,
+    "acc_roll_s": 2.0,
+    "acc_step_raw": 768,
+    "acc_giant_raw": 3000,
+    "band_removed_stuck_s": 0.5,
+    "band_removed_horizon_s": 3.0,
+    "muscle_band_hz": [
+      30.0,
+      90.0
+    ],
+    "muscle_min_s": 1.0,
+    "muscle_mad_mult": 6.0,
+    "alpha_band_hz": [
+      8.0,
+      13.0
+    ],
+    "beta_band_hz": [
+      13.0,
+      30.0
+    ],
+    "total_band_hz": [
+      1.0,
+      40.0
+    ],
+    "closed_alpha_rel": 0.25,
+    "closed_alpha_over_1f": 1.3,
+    "open_alpha_rel": 0.15,
+    "open_alpha_over_1f": 1.05,
+    "default_block_s": 30.0
+  },
+  "segments": [
+    {
+      "stream": "eeg",
+      "start_s": 0.0,
+      "end_s": 795.6940563964845,
+      "duration_s": 795.6940563964845,
+      "n_samples": 192875
+    },
+    {
+      "stream": "acc",
+      "start_s": 0.7212239733189563,
+      "end_s": 796.0558614244906,
+      "duration_s": 795.3346374511716,
+      "n_samples": 20070
+    }
+  ],
+  "usable": {
+    "ch1_s": 260.08249877959236,
+    "ch2_s": 270.92577392608905,
+    "both_s": 100.63952270519246,
+    "ch1_pct": 32.67138794935716,
+    "ch2_pct": 34.03351285439754,
+    "both_pct": 12.642268913780063,
+    "session_duration_s": 796.0558614244906
+  },
+  "detector_counts": {
+    "blinks": 10,
+    "acc_events": 30,
+    "band_removed_or_put_on": 0,
+    "muscle_events": 7,
+    "real_disconnects": 0,
+    "logged_disconnects": 0
+  },
+  "disconnects": {
+    "logged": [],
+    "real": []
+  },
+  "state_summary": {
+    "n_windows": 771,
+    "n_open": 5,
+    "n_closed": 0,
+    "n_unknown": 766
+  },
+  "validation": null,
+  "blink_prf": null,
+  "warnings": [
+    "ACC rate measured from device clock is 25.23 Hz (not 30 Hz); rolling window scaled accordingly."
+  ]
+}

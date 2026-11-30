@@ -1,0 +1,9 @@
+start_s,end_s,type,channel,size,confidence,details
+0.0,0.001,connection_session_start,,,,"{""kind"": ""session_start"", ""host_monotonic_ns"": 2308819925568, ""host_wall_iso"": ""2026-11-30T16:14:31.561523+00:00"", ""name"": ""sub03-final-test"", ""transport"": ""ble""}"
+4.591715737999948,4.592715737999948,connection_connected,,,,"{""kind"": ""connected"", ""host_monotonic_ns"": 2313411641306, ""host_wall_iso"": ""2026-11-30T16:14:36.153240+00:00"", ""mtu"": 23, ""battery"": 83}"
+20.17305428877353,20.289051603226653,eeg_step_glitch,ch1_uv,29721.83166605215,,Large sample-to-sample voltage step; dilated
+20.17305428877353,20.289051603226653,eeg_step_glitch,ch2_uv,272959.28693325765,,Large sample-to-sample voltage step; dilated
+115.24176327008581,115.34579769391394,eeg_step_glitch,ch2_uv,33095.48275814249,,Large sample-to-sample voltage step; dilated
+306.7210164176249,306.8650593863749,eeg_step_glitch,ch1_uv,67968.69686866167,,Large sample-to-sample voltage step; dilated
+306.7210164176249,306.8650593863749,eeg_step_glitch,ch2_uv,240350.50480769138,,Large sample-to-sample voltage step; dilated
+638.510914198414,638.6510203995858,eeg_step_glitch,ch2_uv,12521.603745810638,,Large sample-to-sample voltage step; dilated
