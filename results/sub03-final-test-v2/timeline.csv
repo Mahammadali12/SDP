@@ -1,0 +1,29 @@
+t_start,t_end,type,detail,wall_local
+4.656519848375318,4.656519848375318,blink,150uV 267ms both,20:14:36
+12.764175751109633,12.764175751109633,small_movement,"G1 peak 768 (0.05 g-frac) axis x, tilt 3deg hint y",20:14:44
+16.251199676890792,16.251199676890792,small_movement,"G2 peak 768 (0.05 g-frac) axis z, tilt 3deg hint z",20:14:47
+34.121670868297315,34.95347628821901,small_movement,"G3 peak 1024 (0.06 g-frac) axis x, tilt 4deg hint y",20:15:05
+45.493930389781326,45.493930389781326,small_movement,"G4 peak 768 (0.05 g-frac) axis y, tilt 3deg hint y",20:15:17
+50.0,80.0,closed_likely,0.0 blinks/min,20:15:21
+187.17294650306258,187.17294650306258,small_movement,"G1 peak 768 (0.05 g-frac) axis x, tilt 5deg hint y",20:17:38
+190.0,215.0,closed_likely,0.0 blinks/min,20:17:41
+225.0,305.0,closed_likely,0.0 blinks/min,20:18:16
+323.8228122257192,323.8228122257192,small_movement,"G2 peak 1024 (0.06 g-frac) axis z, tilt 4deg hint z",20:19:55
+345.0,400.0,closed_likely,0.0 blinks/min,20:20:16
+402.8087070011097,402.8087070011097,small_movement,"G2 peak 768 (0.05 g-frac) axis z, tilt 3deg hint z",20:21:14
+405.0,460.0,closed_likely,0.0 blinks/min,20:21:16
+463.0621948864964,465.56219488650595,muscle_burst,ch1+2 x27,20:22:14
+470.5621948865322,473.56219488654415,muscle_burst,ch1+2 x33,20:22:22
+480.56219488657996,483.0621948865895,muscle_burst,ch1+2 x25,20:22:32
+490.3189507057614,492.31895070576854,muscle_burst,ch1+2 x29,20:22:41
+499.31895070580435,501.8189507058139,muscle_burst,ch1+2 x29,20:22:50
+511.3582492374376,512.0319613956408,small_movement,"G3 peak 2816 (0.17 g-frac) axis y, tilt 16deg hint y",20:23:02
+524.1980746768909,526.7738498233753,small_movement,"G3 peak 3584 (0.22 g-frac) axis y, tilt 21deg hint y",20:23:15
+539.6147128604848,541.5171725772816,small_movement,"G3 peak 2048 (0.12 g-frac) axis y, tilt 23deg hint y",20:23:31
+552.2583102725939,552.2583102725939,small_movement,"G2 peak 768 (0.05 g-frac) axis z, tilt 2deg hint z",20:23:43
+555.7856662296253,557.4901889347034,small_movement,"G3 peak 2304 (0.14 g-frac) axis y, tilt 25deg hint y",20:23:47
+570.6484286807972,571.559921600719,small_movement,"G3 peak 1792 (0.11 g-frac) axis y, tilt 17deg hint y",20:24:02
+575.7215121768909,575.7215121768909,small_movement,"G2 peak 768 (0.05 g-frac) axis z, tilt 3deg hint z",20:24:07
+580.0,755.0,closed_likely,0.0 blinks/min,20:24:11
+759.4764316104847,759.4764316104847,small_movement,"G1 peak 768 (0.05 g-frac) axis x, tilt 2deg hint y",20:27:11
+765.0,800.0,closed_likely,0.0 blinks/min,20:27:16

@@ -1,47 +1,26 @@
-# LinkBand analysis report
+# Link Band report: sub03-final-test
 
-- Observed session span: 795.71 seconds
-- Observed session span: 13.26 minutes
-- EEG samples: 15428
-- PPG samples: 2812
-- ACC samples: 1336
-- EEG segments: 7714
-- PPG segments: 1406
-- ACC segments: 668
+- Observed span: 795.77 seconds
+- EEG: 192875 samples at 249.83 Hz
+- PPG: 39396 samples at 49.65 Hz
+- ACC: 20070 samples at 25.23 Hz
 
-## EEG usable time
+## Usable EEG time
+- ch1: 769.15s / 795.77s (96.7%), n=192120/192875
+- ch2: 764.88s / 795.77s (96.1%), n=191055/192875
+- both: 764.28s / 795.77s (96.0%), n=190904/192875
 
-### ch1_uv
-- usable_seconds: 795.3379516601562
-- usable_percent_of_observed_span: 99.95373127982984
-- usable_samples: 15424
-- total_samples: 15428
-### ch2_uv
-- usable_seconds: 795.0938110351562
-- usable_percent_of_observed_span: 99.92304901906911
-- usable_samples: 15420
-- total_samples: 15428
-### both_channels
-- usable_samples: 15420
-- total_samples: 15428
-- usable_percent_of_samples: 99.94814622763806
+## Detectors
+- Bilateral blink candidates: n=1
+- ACC movement intervals: n=48
+- Muscle bursts: n=85
 
-## Blink candidates
+## Validation
+Unavailable: no usable labels supplied.
 
-- Channel 1: 0
-- Channel 2: 0
-- Bilateral pairs: 0
-
-## Timeline event counts
-
-- connection_connected: 1
-- connection_session_start: 1
-- eeg_step_glitch: 6
-
-## Interpretation limits
-
-- This analyzer extracts signal features, not emotions.
-- Two frontal EEG channels do not establish meditation depth.
-- High alpha is not proof of relaxation or eyes-closed state.
-- PPG-derived HRV is sensitive to motion and signal quality.
-- No activity labels are inferred from the planned protocol.
+## Interpretation limitations
+- Eye-state outputs are threshold-based signal estimates.
+- Unknown is returned when quality fails or channel evidence disagrees.
+- Detected events are signal candidates, not confirmed physical actions.
+- PPG is time-aligned but no heart-rate/HRV detector is implemented.
+- ACC events do not by themselves prove band removal or replacement.

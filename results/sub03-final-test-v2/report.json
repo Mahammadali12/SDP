@@ -1,0 +1,1771 @@
+{
+  "session": "sub03-final-test",
+  "started_at": "2026-11-30T16:14:31.561167+00:00",
+  "streams": {
+    "eeg": {
+      "samples": 192875,
+      "packets": 7715,
+      "samples_per_packet_mode": 25,
+      "effective_rate_hz": 249.832,
+      "segments": 85,
+      "clear_gaps": 84,
+      "samples_lost_est": 2074,
+      "loss_pct": 1.06,
+      "host_span_s": 795.76,
+      "first_t": 4.54451984837533,
+      "last_t": 800.3075814028907,
+      "segment_details": [
+        {
+          "stream": "eeg",
+          "segment": 0,
+          "start_s": 4.54451984837533,
+          "end_s": 66.42537434056294,
+          "duration_s": 61.88085449218761,
+          "sample_count": 15275,
+          "packet_count": 611,
+          "sample_rate_hz": 249.8322659347362,
+          "sample_period_s": 0.004002685546875,
+          "clock_offset_s": -122.67969279810904
+        },
+        {
+          "stream": "eeg",
+          "segment": 1,
+          "start_s": 66.5377506986406,
+          "end_s": 73.82760177285945,
+          "duration_s": 7.289851074218859,
+          "sample_count": 1775,
+          "packet_count": 71,
+          "sample_rate_hz": 249.8322659347362,
+          "sample_period_s": 0.004002685546875,
+          "clock_offset_s": -122.65130569784378
+        },
+        {
+          "stream": "eeg",
+          "segment": 2,
+          "start_s": 73.93045906604675,
+          "end_s": 79.55994026721874,
+          "duration_s": 5.629481201171984,
+          "sample_count": 1350,
+          "packet_count": 54,
+          "sample_rate_hz": 249.8322659347362,
+          "sample_period_s": 0.004002685546875,
+          "clock_offset_s": -122.63643546520325
+        },
+        {
+          "stream": "eeg",
+          "segment": 3,
+          "start_s": 79.69887201100028,
+          "end_s": 83.26783685475039,
+          "duration_s": 3.568964843750109,
+          "sample_count": 875,
+          "packet_count": 35,
+          "sample_rate_hz": 249.8322659347362,
+          "sample_period_s": 0.004002685546875,
+          "clock_offset_s": -122.60551031321847
+        },
+        {
+          "stream": "eeg",
+          "segment": 4,
+          "start_s": 83.39295999923434,
+          "end_s": 88.47837381759382,
+          "duration_s": 5.085413818359484,
+          "sample_count": 1225,
+          "packet_count": 49,
+          "sample_rate_hz": 249.8322659347362,
+          "sample_period_s": 0.004002685546875,
+          "clock_offset_s": -122.66438253006254
+        },
+        {
+          "stream": "eeg",
+          "segment": 5,
+          "start_s": 89.05906280800036,
+          "end_s": 89.15512726112547,
+          "duration_s": 0.09606445312510914,
+          "sample_count": 25,
+          "packet_count": 1,
+          "sample_rate_hz": 249.8322659347362,
+          "sample_period_s": 0.004002685546875,
+          "clock_offset_s": -122.31169524864026
+        },
+        {
+          "stream": "eeg",
+          "segment": 6,
+          "start_s": 89.10407654200026,
+          "end_s": 89.20014099512537,
+          "duration_s": 0.09606445312510914,
+          "sample_count": 25,
+          "packet_count": 1,
+          "sample_rate_hz": 249.8322659347362,
+          "sample_period_s": 0.004002685546875,
+          "clock_offset_s": -122.44273742284349
+        },
+        {
+          "stream": "eeg",
+          "segment": 7,
+          "start_s": 89.26528461635189,
+          "end_s": 91.50215717494575,
+          "duration_s": 2.236872558593859,
+          "sample_count": 550,
+          "packet_count": 22,
+          "sample_rate_hz": 249.8322659347362,
+          "sample_period_s": 0.004002685546875,
+          "clock_offset_s": -122.61761943638248
+        },
+        {
+          "stream": "eeg",
+          "segment": 8,
+          "start_s": 91.52654417120311,
+          "end_s": 95.26359983526572,
+          "duration_s": 3.737055664062609,
+          "sample_count": 925,
+          "packet_count": 37,
+          "sample_rate_hz": 249.8322659347362,
+          "sample_period_s": 0.004002685546875,
+          "clock_offset_s": -122.65299074090626
+        },
+        {
+          "stream": "eeg",
+          "segment": 9,
+          "start_s": 95.36240939765639,
+          "end_s": 99.819679905469,
+          "duration_s": 4.457270507812609,
+          "sample_count": 1075,
+          "packet_count": 43,
+          "sample_rate_hz": 249.8322659347362,
+          "sample_period_s": 0.004002685546875,
+          "clock_offset_s": -122.62217922539048
+        },
+        {
+          "stream": "eeg",
+          "segment": 10,
+          "start_s": 99.88786951185921,
+          "end_s": 107.13798669935932,
+          "duration_s": 7.250117187500109,
+          "sample_count": 1750,
+          "packet_count": 70,
+          "sample_rate_hz": 249.8322659347362,
+          "sample_period_s": 0.004002685546875,
+          "clock_offset_s": -122.63797887681267
+        },
+        {
+          "stream": "eeg",
+          "segment": 11,
+          "start_s": 107.23422526574223,
+          "end_s": 108.23455607628921,
+          "duration_s": 1.0003308105469841,
+          "sample_count": 250,
+          "packet_count": 10,
+          "sample_rate_hz": 249.8322659347362,
+          "sample_period_s": 0.004002685546875,
+          "clock_offset_s": -122.62972737097652
+        },
+        {
+          "stream": "eeg",
+          "segment": 12,
+          "start_s": 108.373969310961,
+          "end_s": 109.37430012150799,
+          "duration_s": 1.0003308105469841,
+          "sample_count": 250,
+          "packet_count": 10,
+          "sample_rate_hz": 249.8322659347362,
+          "sample_period_s": 0.004002685546875,
+          "clock_offset_s": -122.6102836187265
+        },
+        {
+          "stream": "eeg",
+          "segment": 13,
+          "start_s": 109.40675770003918,
+          "end_s": 112.87980579574241,
+          "duration_s": 3.473048095703234,
+          "sample_count": 850,
+          "packet_count": 34,
+          "sample_rate_hz": 249.8322659347362,
+          "sample_period_s": 0.004002685546875,
+          "clock_offset_s": -122.65381969253895
+        },
+        {
+          "stream": "eeg",
+          "segment": 14,
+          "start_s": 112.98426902998472,
+          "end_s": 116.1292531608442,
+          "duration_s": 3.144984130859484,
+          "sample_count": 775,
+          "packet_count": 31,
+          "sample_rate_hz": 249.8322659347362,
+          "sample_period_s": 0.004002685546875,
+          "clock_offset_s": -122.63334571610903
+        },
+        {
+          "stream": "eeg",
+          "segment": 15,
+          "start_s": 116.22757064733605,
+          "end_s": 121.23315048132054,
+          "duration_s": 5.005579833984484,
+          "sample_count": 1200,
+          "packet_count": 48,
+          "sample_rate_hz": 249.8322659347362,
+          "sample_period_s": 0.004002685546875,
+          "clock_offset_s": -122.6269825753202
+        },
+        {
+          "stream": "eeg",
+          "segment": 16,
+          "start_s": 121.2903161732188,
+          "end_s": 124.75939698376578,
+          "duration_s": 3.469080810546984,
+          "sample_count": 850,
+          "packet_count": 34,
+          "sample_rate_hz": 249.8322659347362,
+          "sample_period_s": 0.004002685546875,
+          "clock_offset_s": -122.65380614123433
+        },
+        {
+          "stream": "eeg",
+          "segment": 17,
+          "start_s": 124.85911897939059,
+          "end_s": 125.15522615712507,
+          "duration_s": 0.29610717773448414,
+          "sample_count": 75,
+          "packet_count": 3,
+          "sample_rate_hz": 249.8322659347362,
+          "sample_period_s": 0.004002685546875,
+          "clock_offset_s": -122.62208219248441
+        },
+        {
+          "stream": "eeg",
+          "segment": 18,
+          "start_s": 125.20043040993778,
+          "end_s": 130.7421735740004,
+          "duration_s": 5.541743164062609,
+          "sample_count": 1350,
+          "packet_count": 54,
+          "sample_rate_hz": 249.8322659347362,
+          "sample_period_s": 0.004002685546875,
+          "clock_offset_s": -122.64087818381222
+        },
+        {
+          "stream": "eeg",
+          "segment": 19,
+          "start_s": 130.8865644055627,
+          "end_s": 133.06328681767218,
+          "duration_s": 2.176722412109484,
+          "sample_count": 525,
+          "packet_count": 21,
+          "sample_rate_hz": 249.8322659347362,
+          "sample_period_s": 0.004002685546875,
+          "clock_offset_s": -122.64050468623418
+        },
+        {
+          "stream": "eeg",
+          "segment": 20,
+          "start_s": 133.25263656391417,
+          "end_s": 133.66480209125803,
+          "duration_s": 0.41216552734385914,
+          "sample_count": 100,
+          "packet_count": 4,
+          "sample_rate_hz": 249.8322659347362,
+          "sample_period_s": 0.004002685546875,
+          "clock_offset_s": -122.57115493999208
+        },
+        {
+          "stream": "eeg",
+          "segment": 21,
+          "start_s": 133.659066870453,
+          "end_s": 137.55234201693747,
+          "duration_s": 3.893275146484484,
+          "sample_count": 950,
+          "packet_count": 38,
+          "sample_rate_hz": 249.8322659347362,
+          "sample_period_s": 0.004002685546875,
+          "clock_offset_s": -122.64085988735951
+        },
+        {
+          "stream": "eeg",
+          "segment": 22,
+          "start_s": 137.62830228602343,
+          "end_s": 142.63366849696104,
+          "duration_s": 5.005366210937609,
+          "sample_count": 1200,
+          "packet_count": 48,
+          "sample_rate_hz": 249.8322659347362,
+          "sample_period_s": 0.004002685546875,
+          "clock_offset_s": -122.64116792882032
+        },
+        {
+          "stream": "eeg",
+          "segment": 23,
+          "start_s": 142.71072542016418,
+          "end_s": 145.99981355492991,
+          "duration_s": 3.289088134765734,
+          "sample_count": 800,
+          "packet_count": 32,
+          "sample_rate_hz": 249.8322659347362,
+          "sample_period_s": 0.004002685546875,
+          "clock_offset_s": -122.64810026342957
+        },
+        {
+          "stream": "eeg",
+          "segment": 24,
+          "start_s": 146.38927451000018,
+          "end_s": 146.4853389631253,
+          "duration_s": 0.09606445312510914,
+          "sample_count": 25,
+          "packet_count": 1,
+          "sample_rate_hz": 249.8322659347362,
+          "sample_period_s": 0.004002685546875,
+          "clock_offset_s": -122.46268471851545
+        },
+        {
+          "stream": "eeg",
+          "segment": 25,
+          "start_s": 146.36929588497696,
+          "end_s": 152.14816063107082,
+          "duration_s": 5.778864746093859,
+          "sample_count": 1400,
+          "packet_count": 56,
+          "sample_rate_hz": 249.8322659347362,
+          "sample_period_s": 0.004002685546875,
+          "clock_offset_s": -122.63873023806991
+        },
+        {
+          "stream": "eeg",
+          "segment": 26,
+          "start_s": 152.23980253940636,
+          "end_s": 154.49257475620334,
+          "duration_s": 2.252772216796984,
+          "sample_count": 550,
+          "packet_count": 22,
+          "sample_rate_hz": 249.8322659347362,
+          "sample_period_s": 0.004002685546875,
+          "clock_offset_s": -122.64215546840614
+        },
+        {
+          "stream": "eeg",
+          "segment": 27,
+          "start_s": 154.6088537976957,
+          "end_s": 160.16274295785206,
+          "duration_s": 5.553889160156359,
+          "sample_count": 1350,
+          "packet_count": 54,
+          "sample_rate_hz": 249.8322659347362,
+          "sample_period_s": 0.004002685546875,
+          "clock_offset_s": -122.63388301871055
+        },
+        {
+          "stream": "eeg",
+          "segment": 28,
+          "start_s": 160.5001191280935,
+          "end_s": 160.7242353390311,
+          "duration_s": 0.22411621093760914,
+          "sample_count": 50,
+          "packet_count": 2,
+          "sample_rate_hz": 249.8322659347362,
+          "sample_period_s": 0.004002685546875,
+          "clock_offset_s": -122.37250050081275
+        },
+        {
+          "stream": "eeg",
+          "segment": 29,
+          "start_s": 160.77886752818767,
+          "end_s": 163.46379916881278,
+          "duration_s": 2.684931640625109,
+          "sample_count": 650,
+          "packet_count": 26,
+          "sample_rate_hz": 249.8322659347362,
+          "sample_period_s": 0.004002685546875,
+          "clock_offset_s": -122.59393520618733
+        },
+        {
+          "stream": "eeg",
+          "segment": 30,
+          "start_s": 163.60993203337512,
+          "end_s": 164.12616250212523,
+          "duration_s": 0.5162304687501091,
+          "sample_count": 125,
+          "packet_count": 5,
+          "sample_rate_hz": 249.8322659347362,
+          "sample_period_s": 0.004002685546875,
+          "clock_offset_s": -122.55181113068738
+        },
+        {
+          "stream": "eeg",
+          "segment": 31,
+          "start_s": 164.1482076892189,
+          "end_s": 166.37702360718777,
+          "duration_s": 2.228815917968859,
+          "sample_count": 550,
+          "packet_count": 22,
+          "sample_rate_hz": 249.8322659347362,
+          "sample_period_s": 0.004002685546875,
+          "clock_offset_s": -122.6297464123436
+        },
+        {
+          "stream": "eeg",
+          "segment": 32,
+          "start_s": 166.52363564859388,
+          "end_s": 166.947825101719,
+          "duration_s": 0.42418945312510914,
+          "sample_count": 100,
+          "packet_count": 4,
+          "sample_rate_hz": 249.8322659347362,
+          "sample_period_s": 0.004002685546875,
+          "clock_offset_s": -122.60713217367174
+        },
+        {
+          "stream": "eeg",
+          "segment": 33,
+          "start_s": 166.9989132112578,
+          "end_s": 171.9366524690704,
+          "duration_s": 4.937739257812609,
+          "sample_count": 1200,
+          "packet_count": 48,
+          "sample_rate_hz": 249.8322659347362,
+          "sample_period_s": 0.004002685546875,
+          "clock_offset_s": -122.61601598796096
+        },
+        {
+          "stream": "eeg",
+          "segment": 34,
+          "start_s": 171.9893576624845,
+          "end_s": 175.91476781873462,
+          "duration_s": 3.925410156250109,
+          "sample_count": 950,
+          "packet_count": 38,
+          "sample_rate_hz": 249.8322659347362,
+          "sample_period_s": 0.004002685546875,
+          "clock_offset_s": -122.62731103868737
+        },
+        {
+          "stream": "eeg",
+          "segment": 35,
+          "start_s": 175.9984728370864,
+          "end_s": 179.87188104021152,
+          "duration_s": 3.873408203125109,
+          "sample_count": 950,
+          "packet_count": 38,
+          "sample_rate_hz": 249.8322659347362,
+          "sample_period_s": 0.004002685546875,
+          "clock_offset_s": -122.65161261213234
+        },
+        {
+          "stream": "eeg",
+          "segment": 36,
+          "start_s": 179.96286890975807,
+          "end_s": 181.18735133163318,
+          "duration_s": 1.2244824218751091,
+          "sample_count": 300,
+          "packet_count": 12,
+          "sample_rate_hz": 249.8322659347362,
+          "sample_period_s": 0.004002685546875,
+          "clock_offset_s": -122.61659886367943
+        },
+        {
+          "stream": "eeg",
+          "segment": 37,
+          "start_s": 181.26700580199213,
+          "end_s": 181.87124896605474,
+          "duration_s": 0.6042431640626091,
+          "sample_count": 150,
+          "packet_count": 6,
+          "sample_rate_hz": 249.8322659347362,
+          "sample_period_s": 0.004002685546875,
+          "clock_offset_s": -122.61293804566412
+        },
+        {
+          "stream": "eeg",
+          "segment": 38,
+          "start_s": 181.9380811286801,
+          "end_s": 183.79079841383646,
+          "duration_s": 1.8527172851563591,
+          "sample_count": 450,
+          "packet_count": 18,
+          "sample_rate_hz": 249.8322659347362,
+          "sample_period_s": 0.004002685546875,
+          "clock_offset_s": -122.6020800041324
+        },
+        {
+          "stream": "eeg",
+          "segment": 39,
+          "start_s": 183.86869154790656,
+          "end_s": 185.49332045415667,
+          "duration_s": 1.6246289062501091,
+          "sample_count": 375,
+          "packet_count": 15,
+          "sample_rate_hz": 249.8322659347362,
+          "sample_period_s": 0.004002685546875,
+          "clock_offset_s": -122.61617173334344
+        },
+        {
+          "stream": "eeg",
+          "segment": 40,
+          "start_s": 185.57314554898448,
+          "end_s": 187.82600931851584,
+          "duration_s": 2.252863769531359,
+          "sample_count": 550,
+          "packet_count": 22,
+          "sample_rate_hz": 249.8322659347362,
+          "sample_period_s": 0.004002685546875,
+          "clock_offset_s": -122.62433369906239
+        },
+        {
+          "stream": "eeg",
+          "segment": 41,
+          "start_s": 187.9157713868908,
+          "end_s": 191.40908315446904,
+          "duration_s": 3.493311767578234,
+          "sample_count": 850,
+          "packet_count": 34,
+          "sample_rate_hz": 249.8322659347362,
+          "sample_period_s": 0.004002685546875,
+          "clock_offset_s": -122.62655649396856
+        },
+        {
+          "stream": "eeg",
+          "segment": 42,
+          "start_s": 191.46486183475827,
+          "end_s": 203.08518776249275,
+          "duration_s": 11.620325927734484,
+          "sample_count": 2800,
+          "packet_count": 112,
+          "sample_rate_hz": 249.8322659347362,
+          "sample_period_s": 0.004002685546875,
+          "clock_offset_s": -122.63078025508548
+        },
+        {
+          "stream": "eeg",
+          "segment": 43,
+          "start_s": 203.19922009535958,
+          "end_s": 210.8421595484847,
+          "duration_s": 7.642939453125109,
+          "sample_count": 1825,
+          "packet_count": 73,
+          "sample_rate_hz": 249.8322659347362,
+          "sample_period_s": 0.004002685546875,
+          "clock_offset_s": -122.64074572495292
+        },
+        {
+          "stream": "eeg",
+          "segment": 44,
+          "start_s": 210.93043380234394,
+          "end_s": 215.96036666367218,
+          "duration_s": 5.029932861328234,
+          "sample_count": 1225,
+          "packet_count": 49,
+          "sample_rate_hz": 249.8322659347362,
+          "sample_period_s": 0.004002685546875,
+          "clock_offset_s": -122.62046951796856
+        },
+        {
+          "stream": "eeg",
+          "segment": 45,
+          "start_s": 216.0432003901642,
+          "end_s": 217.6958749507112,
+          "duration_s": 1.6526745605469841,
+          "sample_count": 400,
+          "packet_count": 16,
+          "sample_rate_hz": 249.8322659347362,
+          "sample_period_s": 0.004002685546875,
+          "clock_offset_s": -122.6096316410858
+        },
+        {
+          "stream": "eeg",
+          "segment": 46,
+          "start_s": 217.74857552865615,
+          "end_s": 221.04224130014063,
+          "duration_s": 3.293665771484484,
+          "sample_count": 800,
+          "packet_count": 32,
+          "sample_rate_hz": 249.8322659347362,
+          "sample_period_s": 0.004002685546875,
+          "clock_offset_s": -122.62492911001573
+        },
+        {
+          "stream": "eeg",
+          "segment": 47,
+          "start_s": 221.08966337709398,
+          "end_s": 222.2061135724066,
+          "duration_s": 1.1164501953126091,
+          "sample_count": 275,
+          "packet_count": 11,
+          "sample_rate_hz": 249.8322659347362,
+          "sample_period_s": 0.004002685546875,
+          "clock_offset_s": -122.63714326353102
+        },
+        {
+          "stream": "eeg",
+          "segment": 48,
+          "start_s": 222.26129128693765,
+          "end_s": 230.53255715607838,
+          "duration_s": 8.271265869140734,
+          "sample_count": 2000,
+          "packet_count": 80,
+          "sample_rate_hz": 249.8322659347362,
+          "sample_period_s": 0.004002685546875,
+          "clock_offset_s": -122.64596579314048
+        },
+        {
+          "stream": "eeg",
+          "segment": 49,
+          "start_s": 230.60393894069557,
+          "end_s": 239.07533908718005,
+          "duration_s": 8.471400146484484,
+          "sample_count": 2050,
+          "packet_count": 82,
+          "sample_rate_hz": 249.8322659347362,
+          "sample_period_s": 0.004002685546875,
+          "clock_offset_s": -122.65057766086693
+        },
+        {
+          "stream": "eeg",
+          "segment": 50,
+          "start_s": 239.19082950175016,
+          "end_s": 240.23129092753152,
+          "duration_s": 1.0404614257813591,
+          "sample_count": 250,
+          "packet_count": 10,
+          "sample_rate_hz": 249.8322659347362,
+          "sample_period_s": 0.004002685546875,
+          "clock_offset_s": -122.59908749043734
+        },
+        {
+          "stream": "eeg",
+          "segment": 51,
+          "start_s": 240.25636832698456,
+          "end_s": 297.1482701824534,
+          "duration_s": 56.89190185546886,
+          "sample_count": 13975,
+          "packet_count": 559,
+          "sample_rate_hz": 249.8322659347362,
+          "sample_period_s": 0.004002685546875,
+          "clock_offset_s": -122.6579993487967
+        },
+        {
+          "stream": "eeg",
+          "segment": 52,
+          "start_s": 297.22898747978934,
+          "end_s": 307.8136688762738,
+          "duration_s": 10.584681396484484,
+          "sample_count": 2600,
+          "packet_count": 104,
+          "sample_rate_hz": 249.8322659347362,
+          "sample_period_s": 0.004002685546875,
+          "clock_offset_s": -122.65330622138254
+        },
+        {
+          "stream": "eeg",
+          "segment": 53,
+          "start_s": 307.89557771353157,
+          "end_s": 311.4852029576723,
+          "duration_s": 3.589625244140734,
+          "sample_count": 875,
+          "packet_count": 35,
+          "sample_rate_hz": 249.8322659347362,
+          "sample_period_s": 0.004002685546875,
+          "clock_offset_s": -122.64739103646843
+        },
+        {
+          "stream": "eeg",
+          "segment": 54,
+          "start_s": 311.5476518168125,
+          "end_s": 319.73935835978136,
+          "duration_s": 8.19170654296886,
+          "sample_count": 2000,
+          "packet_count": 80,
+          "sample_rate_hz": 249.8322659347362,
+          "sample_period_s": 0.004002685546875,
+          "clock_offset_s": -122.64494461873437
+        },
+        {
+          "stream": "eeg",
+          "segment": 55,
+          "start_s": 319.82644918456253,
+          "end_s": 321.94741598143764,
+          "duration_s": 2.120966796875109,
+          "sample_count": 525,
+          "packet_count": 21,
+          "sample_rate_hz": 249.8322659347362,
+          "sample_period_s": 0.004002685546875,
+          "clock_offset_s": -122.64187356934372
+        },
+        {
+          "stream": "eeg",
+          "segment": 56,
+          "start_s": 322.65489819785944,
+          "end_s": 322.8870100142658,
+          "duration_s": 0.23211181640635914,
+          "sample_count": 50,
+          "packet_count": 2,
+          "sample_rate_hz": 249.8322659347362,
+          "sample_period_s": 0.004002685546875,
+          "clock_offset_s": -122.37857958534369
+        },
+        {
+          "stream": "eeg",
+          "segment": 57,
+          "start_s": 322.8138053759535,
+          "end_s": 323.58616987790674,
+          "duration_s": 0.7723645019532341,
+          "sample_count": 175,
+          "packet_count": 7,
+          "sample_rate_hz": 249.8322659347362,
+          "sample_period_s": 0.004002685546875,
+          "clock_offset_s": -122.5358039990465
+        },
+        {
+          "stream": "eeg",
+          "segment": 58,
+          "start_s": 324.00591616600013,
+          "end_s": 324.10198061912524,
+          "duration_s": 0.09606445312510914,
+          "sample_count": 25,
+          "packet_count": 1,
+          "sample_rate_hz": 249.8322659347362,
+          "sample_period_s": 0.004002685546875,
+          "clock_offset_s": -122.29211850196862
+        },
+        {
+          "stream": "eeg",
+          "segment": 59,
+          "start_s": 324.2928796634533,
+          "end_s": 324.48898073767214,
+          "duration_s": 0.19610107421885914,
+          "sample_count": 50,
+          "packet_count": 2,
+          "sample_rate_hz": 249.8322659347362,
+          "sample_period_s": 0.004002685546875,
+          "clock_offset_s": -122.44936887170297
+        },
+        {
+          "stream": "eeg",
+          "segment": 60,
+          "start_s": 324.634981401,
+          "end_s": 324.7310458541251,
+          "duration_s": 0.09606445312510914,
+          "sample_count": 25,
+          "packet_count": 1,
+          "sample_rate_hz": 249.8322659347362,
+          "sample_period_s": 0.004002685546875,
+          "clock_offset_s": -122.45541166540625
+        },
+        {
+          "stream": "eeg",
+          "segment": 61,
+          "start_s": 324.64328248153925,
+          "end_s": 326.8683142198206,
+          "duration_s": 2.225031738281359,
+          "sample_count": 550,
+          "packet_count": 22,
+          "sample_rate_hz": 249.8322659347362,
+          "sample_period_s": 0.004002685546875,
+          "clock_offset_s": -122.64321654189825
+        },
+        {
+          "stream": "eeg",
+          "segment": 62,
+          "start_s": 327.0668643967815,
+          "end_s": 332.8455155198285,
+          "duration_s": 5.778651123046984,
+          "sample_count": 1425,
+          "packet_count": 57,
+          "sample_rate_hz": 249.8322659347362,
+          "sample_period_s": 0.004002685546875,
+          "clock_offset_s": -122.64871177509349
+        },
+        {
+          "stream": "eeg",
+          "segment": 63,
+          "start_s": 332.92359921965635,
+          "end_s": 341.31946836028146,
+          "duration_s": 8.39586914062511,
+          "sample_count": 2075,
+          "packet_count": 83,
+          "sample_rate_hz": 249.8322659347362,
+          "sample_period_s": 0.004002685546875,
+          "clock_offset_s": -122.64265444245302
+        },
+        {
+          "stream": "eeg",
+          "segment": 64,
+          "start_s": 341.3813946237815,
+          "end_s": 344.7389642038597,
+          "duration_s": 3.357569580078234,
+          "sample_count": 825,
+          "packet_count": 33,
+          "sample_rate_hz": 249.8322659347362,
+          "sample_period_s": 0.004002685546875,
+          "clock_offset_s": -122.64472842309351
+        },
+        {
+          "stream": "eeg",
+          "segment": 65,
+          "start_s": 344.7986889063127,
+          "end_s": 354.2551049219378,
+          "duration_s": 9.45641601562511,
+          "sample_count": 2325,
+          "packet_count": 93,
+          "sample_rate_hz": 249.8322659347362,
+          "sample_period_s": 0.004002685546875,
+          "clock_offset_s": -122.64503667962481
+        },
+        {
+          "stream": "eeg",
+          "segment": 66,
+          "start_s": 354.31794820546884,
+          "end_s": 430.9750783324221,
+          "duration_s": 76.65713012695323,
+          "sample_count": 18825,
+          "packet_count": 753,
+          "sample_rate_hz": 249.8322659347362,
+          "sample_period_s": 0.004002685546875,
+          "clock_offset_s": -122.64619364023429
+        },
+        {
+          "stream": "eeg",
+          "segment": 67,
+          "start_s": 431.0621948863436,
+          "end_s": 486.2503003550937,
+          "duration_s": 55.18810546875011,
+          "sample_count": 13550,
+          "packet_count": 542,
+          "sample_rate_hz": 249.8322659347362,
+          "sample_period_s": 0.004002685546875,
+          "clock_offset_s": -122.64309686170327
+        },
+        {
+          "stream": "eeg",
+          "segment": 68,
+          "start_s": 486.3189507057423,
+          "end_s": 505.997198996758,
+          "duration_s": 19.678248291015734,
+          "sample_count": 4850,
+          "packet_count": 194,
+          "sample_rate_hz": 249.8322659347362,
+          "sample_period_s": 0.004002685546875,
+          "clock_offset_s": -122.63844675519522
+        },
+        {
+          "stream": "eeg",
+          "segment": 69,
+          "start_s": 506.3370938203284,
+          "end_s": 506.6572793672035,
+          "duration_s": 0.32018554687510914,
+          "sample_count": 75,
+          "packet_count": 3,
+          "sample_rate_hz": 249.8322659347362,
+          "sample_period_s": 0.004002685546875,
+          "clock_offset_s": -122.37457610154661
+        },
+        {
+          "stream": "eeg",
+          "segment": 70,
+          "start_s": 506.591910428594,
+          "end_s": 528.6075000282035,
+          "duration_s": 22.015589599609484,
+          "sample_count": 5425,
+          "packet_count": 217,
+          "sample_rate_hz": 249.8322659347362,
+          "sample_period_s": 0.004002685546875,
+          "clock_offset_s": -122.6400536827341
+        },
+        {
+          "stream": "eeg",
+          "segment": 71,
+          "start_s": 528.7098039537345,
+          "end_s": 531.4272368150628,
+          "duration_s": 2.717432861328234,
+          "sample_count": 675,
+          "packet_count": 27,
+          "sample_rate_hz": 249.8322659347362,
+          "sample_period_s": 0.004002685546875,
+          "clock_offset_s": -122.63779126110921
+        },
+        {
+          "stream": "eeg",
+          "segment": 72,
+          "start_s": 531.4995935658208,
+          "end_s": 538.6233984974615,
+          "duration_s": 7.123804931640734,
+          "sample_count": 1750,
+          "packet_count": 70,
+          "sample_rate_hz": 249.8322659347362,
+          "sample_period_s": 0.004002685546875,
+          "clock_offset_s": -122.63346307480424
+        },
+        {
+          "stream": "eeg",
+          "segment": 73,
+          "start_s": 539.0620733730002,
+          "end_s": 539.1581378261253,
+          "duration_s": 0.09606445312510914,
+          "sample_count": 25,
+          "packet_count": 1,
+          "sample_rate_hz": 249.8322659347362,
+          "sample_period_s": 0.004002685546875,
+          "clock_offset_s": -122.33483824809355
+        },
+        {
+          "stream": "eeg",
+          "segment": 74,
+          "start_s": 539.2421184990003,
+          "end_s": 539.3381829521254,
+          "duration_s": 0.09606445312510914,
+          "sample_count": 25,
+          "packet_count": 1,
+          "sample_rate_hz": 249.8322659347362,
+          "sample_period_s": 0.004002685546875,
+          "clock_offset_s": -122.36289248732783
+        },
+        {
+          "stream": "eeg",
+          "segment": 75,
+          "start_s": 539.3322759570001,
+          "end_s": 539.4283404101252,
+          "duration_s": 0.09606445312510914,
+          "sample_count": 25,
+          "packet_count": 1,
+          "sample_rate_hz": 249.8322659347362,
+          "sample_period_s": 0.004002685546875,
+          "clock_offset_s": -122.45284977542178
+        },
+        {
+          "stream": "eeg",
+          "segment": 76,
+          "start_s": 539.3643374679064,
+          "end_s": 540.9772171065783,
+          "duration_s": 1.6128796386719841,
+          "sample_count": 400,
+          "packet_count": 16,
+          "sample_rate_hz": 249.8322659347362,
+          "sample_period_s": 0.004002685546875,
+          "clock_offset_s": -122.63288543248427
+        },
+        {
+          "stream": "eeg",
+          "segment": 77,
+          "start_s": 541.0391948385159,
+          "end_s": 575.3416801900785,
+          "duration_s": 34.30248535156261,
+          "sample_count": 8425,
+          "packet_count": 337,
+          "sample_rate_hz": 249.8322659347362,
+          "sample_period_s": 0.004002685546875,
+          "clock_offset_s": -122.63493846226538
+        },
+        {
+          "stream": "eeg",
+          "segment": 78,
+          "start_s": 575.4519761647107,
+          "end_s": 672.8944151295545,
+          "duration_s": 97.44243896484386,
+          "sample_count": 23950,
+          "packet_count": 958,
+          "sample_rate_hz": 249.8322659347362,
+          "sample_period_s": 0.004002685546875,
+          "clock_offset_s": -122.62868179427369
+        },
+        {
+          "stream": "eeg",
+          "segment": 79,
+          "start_s": 672.959363134094,
+          "end_s": 696.6810074212035,
+          "duration_s": 23.721644287109484,
+          "sample_count": 5825,
+          "packet_count": 233,
+          "sample_rate_hz": 249.8322659347362,
+          "sample_period_s": 0.004002685546875,
+          "clock_offset_s": -122.62376674871848
+        },
+        {
+          "stream": "eeg",
+          "segment": 80,
+          "start_s": 696.7418591869455,
+          "end_s": 727.6438013256175,
+          "duration_s": 30.901942138671984,
+          "sample_count": 7550,
+          "packet_count": 302,
+          "sample_rate_hz": 249.8322659347362,
+          "sample_period_s": 0.004002685546875,
+          "clock_offset_s": -122.61891962164827
+        },
+        {
+          "stream": "eeg",
+          "segment": 81,
+          "start_s": 727.7023792238128,
+          "end_s": 773.8975342531098,
+          "duration_s": 46.195155029296984,
+          "sample_count": 11350,
+          "packet_count": 454,
+          "sample_rate_hz": 249.8322659347362,
+          "sample_period_s": 0.004002685546875,
+          "clock_offset_s": -122.61637687970278
+        },
+        {
+          "stream": "eeg",
+          "segment": 82,
+          "start_s": 774.0032388738987,
+          "end_s": 782.3601981024144,
+          "duration_s": 8.356959228515734,
+          "sample_count": 2050,
+          "packet_count": 82,
+          "sample_rate_hz": 249.8322659347362,
+          "sample_period_s": 0.004002685546875,
+          "clock_offset_s": -122.61471156555444
+        },
+        {
+          "stream": "eeg",
+          "segment": 83,
+          "start_s": 782.4251873095936,
+          "end_s": 793.0154839404531,
+          "duration_s": 10.590296630859484,
+          "sample_count": 2600,
+          "packet_count": 104,
+          "sample_rate_hz": 249.8322659347362,
+          "sample_period_s": 0.004002685546875,
+          "clock_offset_s": -122.60975531735949
+        },
+        {
+          "stream": "eeg",
+          "segment": 84,
+          "start_s": 793.0705867739844,
+          "end_s": 800.3075814028907,
+          "duration_s": 7.236994628906359,
+          "sample_count": 1775,
+          "packet_count": 71,
+          "sample_rate_hz": 249.8322659347362,
+          "sample_period_s": 0.004002685546875,
+          "clock_offset_s": -122.61068764007814
+        }
+      ],
+      "gaps": [
+        {
+          "stream": "eeg",
+          "start_s": 66.42537434056294,
+          "end_s": 66.5377506986406,
+          "duration_s": 0.112376358077654,
+          "type": "stream_gap"
+        },
+        {
+          "stream": "eeg",
+          "start_s": 73.82760177285945,
+          "end_s": 73.93045906604675,
+          "duration_s": 0.10285729318729864,
+          "type": "stream_gap"
+        },
+        {
+          "stream": "eeg",
+          "start_s": 79.55994026721874,
+          "end_s": 79.69887201100028,
+          "duration_s": 0.13893174378154072,
+          "type": "stream_gap"
+        },
+        {
+          "stream": "eeg",
+          "start_s": 83.26783685475039,
+          "end_s": 83.39295999923434,
+          "duration_s": 0.12512314448395045,
+          "type": "stream_gap"
+        },
+        {
+          "stream": "eeg",
+          "start_s": 88.47837381759382,
+          "end_s": 89.05906280800036,
+          "duration_s": 0.5806889904065429,
+          "type": "stream_gap"
+        },
+        {
+          "stream": "eeg",
+          "start_s": 89.20014099512537,
+          "end_s": 89.26528461635189,
+          "duration_s": 0.06514362122652528,
+          "type": "stream_gap"
+        },
+        {
+          "stream": "eeg",
+          "start_s": 91.50215717494575,
+          "end_s": 91.52654417120311,
+          "duration_s": 0.024386996257362625,
+          "type": "stream_gap"
+        },
+        {
+          "stream": "eeg",
+          "start_s": 95.26359983526572,
+          "end_s": 95.36240939765639,
+          "duration_s": 0.09880956239067018,
+          "type": "stream_gap"
+        },
+        {
+          "stream": "eeg",
+          "start_s": 99.819679905469,
+          "end_s": 99.88786951185921,
+          "duration_s": 0.06818960639020588,
+          "type": "stream_gap"
+        },
+        {
+          "stream": "eeg",
+          "start_s": 107.13798669935932,
+          "end_s": 107.23422526574223,
+          "duration_s": 0.09623856638290818,
+          "type": "stream_gap"
+        },
+        {
+          "stream": "eeg",
+          "start_s": 108.23455607628921,
+          "end_s": 108.373969310961,
+          "duration_s": 0.13941323467179245,
+          "type": "stream_gap"
+        },
+        {
+          "stream": "eeg",
+          "start_s": 109.37430012150799,
+          "end_s": 109.40675770003918,
+          "duration_s": 0.032457578531193576,
+          "type": "stream_gap"
+        },
+        {
+          "stream": "eeg",
+          "start_s": 112.87980579574241,
+          "end_s": 112.98426902998472,
+          "duration_s": 0.10446323424230286,
+          "type": "stream_gap"
+        },
+        {
+          "stream": "eeg",
+          "start_s": 116.1292531608442,
+          "end_s": 116.22757064733605,
+          "duration_s": 0.09831748649185101,
+          "type": "stream_gap"
+        },
+        {
+          "stream": "eeg",
+          "start_s": 121.23315048132054,
+          "end_s": 121.2903161732188,
+          "duration_s": 0.057165691898262594,
+          "type": "stream_gap"
+        },
+        {
+          "stream": "eeg",
+          "start_s": 124.75939698376578,
+          "end_s": 124.85911897939059,
+          "duration_s": 0.09972199562480455,
+          "type": "stream_gap"
+        },
+        {
+          "stream": "eeg",
+          "start_s": 125.15522615712507,
+          "end_s": 125.20043040993778,
+          "duration_s": 0.045204252812709456,
+          "type": "stream_gap"
+        },
+        {
+          "stream": "eeg",
+          "start_s": 130.7421735740004,
+          "end_s": 130.8865644055627,
+          "duration_s": 0.1443908315623048,
+          "type": "stream_gap"
+        },
+        {
+          "stream": "eeg",
+          "start_s": 133.06328681767218,
+          "end_s": 133.25263656391417,
+          "duration_s": 0.1893497462419873,
+          "type": "stream_gap"
+        },
+        {
+          "stream": "eeg",
+          "start_s": 137.55234201693747,
+          "end_s": 137.62830228602343,
+          "duration_s": 0.07596026908595377,
+          "type": "stream_gap"
+        },
+        {
+          "stream": "eeg",
+          "start_s": 142.63366849696104,
+          "end_s": 142.71072542016418,
+          "duration_s": 0.07705692320314483,
+          "type": "stream_gap"
+        },
+        {
+          "stream": "eeg",
+          "start_s": 145.99981355492991,
+          "end_s": 146.38927451000018,
+          "duration_s": 0.38946095507026257,
+          "type": "stream_gap"
+        },
+        {
+          "stream": "eeg",
+          "start_s": 152.14816063107082,
+          "end_s": 152.23980253940636,
+          "duration_s": 0.09164190833553221,
+          "type": "stream_gap"
+        },
+        {
+          "stream": "eeg",
+          "start_s": 154.49257475620334,
+          "end_s": 154.6088537976957,
+          "duration_s": 0.11627904149236201,
+          "type": "stream_gap"
+        },
+        {
+          "stream": "eeg",
+          "start_s": 160.16274295785206,
+          "end_s": 160.5001191280935,
+          "duration_s": 0.3373761702414413,
+          "type": "stream_gap"
+        },
+        {
+          "stream": "eeg",
+          "start_s": 160.7242353390311,
+          "end_s": 160.77886752818767,
+          "duration_s": 0.05463218915656398,
+          "type": "stream_gap"
+        },
+        {
+          "stream": "eeg",
+          "start_s": 163.46379916881278,
+          "end_s": 163.60993203337512,
+          "duration_s": 0.14613286456233254,
+          "type": "stream_gap"
+        },
+        {
+          "stream": "eeg",
+          "start_s": 164.12616250212523,
+          "end_s": 164.1482076892189,
+          "duration_s": 0.022045187093681307,
+          "type": "stream_gap"
+        },
+        {
+          "stream": "eeg",
+          "start_s": 166.37702360718777,
+          "end_s": 166.52363564859388,
+          "duration_s": 0.14661204140611517,
+          "type": "stream_gap"
+        },
+        {
+          "stream": "eeg",
+          "start_s": 166.947825101719,
+          "end_s": 166.9989132112578,
+          "duration_s": 0.051088109538795834,
+          "type": "stream_gap"
+        },
+        {
+          "stream": "eeg",
+          "start_s": 171.9366524690704,
+          "end_s": 171.9893576624845,
+          "duration_s": 0.05270519341411273,
+          "type": "stream_gap"
+        },
+        {
+          "stream": "eeg",
+          "start_s": 175.91476781873462,
+          "end_s": 175.9984728370864,
+          "duration_s": 0.08370501835179311,
+          "type": "stream_gap"
+        },
+        {
+          "stream": "eeg",
+          "start_s": 179.87188104021152,
+          "end_s": 179.96286890975807,
+          "duration_s": 0.09098786954655225,
+          "type": "stream_gap"
+        },
+        {
+          "stream": "eeg",
+          "start_s": 181.18735133163318,
+          "end_s": 181.26700580199213,
+          "duration_s": 0.07965447035894613,
+          "type": "stream_gap"
+        },
+        {
+          "stream": "eeg",
+          "start_s": 181.87124896605474,
+          "end_s": 181.9380811286801,
+          "duration_s": 0.06683216262536007,
+          "type": "stream_gap"
+        },
+        {
+          "stream": "eeg",
+          "start_s": 183.79079841383646,
+          "end_s": 183.86869154790656,
+          "duration_s": 0.07789313407010923,
+          "type": "stream_gap"
+        },
+        {
+          "stream": "eeg",
+          "start_s": 185.49332045415667,
+          "end_s": 185.57314554898448,
+          "duration_s": 0.07982509482781097,
+          "type": "stream_gap"
+        },
+        {
+          "stream": "eeg",
+          "start_s": 187.82600931851584,
+          "end_s": 187.9157713868908,
+          "duration_s": 0.08976206837496647,
+          "type": "stream_gap"
+        },
+        {
+          "stream": "eeg",
+          "start_s": 191.40908315446904,
+          "end_s": 191.46486183475827,
+          "duration_s": 0.05577868028922239,
+          "type": "stream_gap"
+        },
+        {
+          "stream": "eeg",
+          "start_s": 203.08518776249275,
+          "end_s": 203.19922009535958,
+          "duration_s": 0.11403233286682735,
+          "type": "stream_gap"
+        },
+        {
+          "stream": "eeg",
+          "start_s": 210.8421595484847,
+          "end_s": 210.93043380234394,
+          "duration_s": 0.0882742538592538,
+          "type": "stream_gap"
+        },
+        {
+          "stream": "eeg",
+          "start_s": 215.96036666367218,
+          "end_s": 216.0432003901642,
+          "duration_s": 0.08283372649202647,
+          "type": "stream_gap"
+        },
+        {
+          "stream": "eeg",
+          "start_s": 217.6958749507112,
+          "end_s": 217.74857552865615,
+          "duration_s": 0.05270057794496097,
+          "type": "stream_gap"
+        },
+        {
+          "stream": "eeg",
+          "start_s": 221.04224130014063,
+          "end_s": 221.08966337709398,
+          "duration_s": 0.0474220769533531,
+          "type": "stream_gap"
+        },
+        {
+          "stream": "eeg",
+          "start_s": 222.2061135724066,
+          "end_s": 222.26129128693765,
+          "duration_s": 0.055177714531055244,
+          "type": "stream_gap"
+        },
+        {
+          "stream": "eeg",
+          "start_s": 230.53255715607838,
+          "end_s": 230.60393894069557,
+          "duration_s": 0.0713817846171878,
+          "type": "stream_gap"
+        },
+        {
+          "stream": "eeg",
+          "start_s": 239.07533908718005,
+          "end_s": 239.19082950175016,
+          "duration_s": 0.1154904145701039,
+          "type": "stream_gap"
+        },
+        {
+          "stream": "eeg",
+          "start_s": 240.23129092753152,
+          "end_s": 240.25636832698456,
+          "duration_s": 0.025077399453039106,
+          "type": "stream_gap"
+        },
+        {
+          "stream": "eeg",
+          "start_s": 297.1482701824534,
+          "end_s": 297.22898747978934,
+          "duration_s": 0.08071729733592292,
+          "type": "stream_gap"
+        },
+        {
+          "stream": "eeg",
+          "start_s": 307.8136688762738,
+          "end_s": 307.89557771353157,
+          "duration_s": 0.08190883725774256,
+          "type": "stream_gap"
+        },
+        {
+          "stream": "eeg",
+          "start_s": 311.4852029576723,
+          "end_s": 311.5476518168125,
+          "duration_s": 0.06244885914020415,
+          "type": "stream_gap"
+        },
+        {
+          "stream": "eeg",
+          "start_s": 319.73935835978136,
+          "end_s": 319.82644918456253,
+          "duration_s": 0.08709082478117125,
+          "type": "stream_gap"
+        },
+        {
+          "stream": "eeg",
+          "start_s": 321.94741598143764,
+          "end_s": 322.65489819785944,
+          "duration_s": 0.7074822164217949,
+          "type": "stream_gap"
+        },
+        {
+          "stream": "eeg",
+          "start_s": 323.58616987790674,
+          "end_s": 324.00591616600013,
+          "duration_s": 0.41974628809339265,
+          "type": "stream_gap"
+        },
+        {
+          "stream": "eeg",
+          "start_s": 324.10198061912524,
+          "end_s": 324.2928796634533,
+          "duration_s": 0.1908990443280345,
+          "type": "stream_gap"
+        },
+        {
+          "stream": "eeg",
+          "start_s": 324.48898073767214,
+          "end_s": 324.634981401,
+          "duration_s": 0.1460006633278681,
+          "type": "stream_gap"
+        },
+        {
+          "stream": "eeg",
+          "start_s": 326.8683142198206,
+          "end_s": 327.0668643967815,
+          "duration_s": 0.19855017696090727,
+          "type": "stream_gap"
+        },
+        {
+          "stream": "eeg",
+          "start_s": 332.8455155198285,
+          "end_s": 332.92359921965635,
+          "duration_s": 0.07808369982785734,
+          "type": "stream_gap"
+        },
+        {
+          "stream": "eeg",
+          "start_s": 341.31946836028146,
+          "end_s": 341.3813946237815,
+          "duration_s": 0.061926263500026835,
+          "type": "stream_gap"
+        },
+        {
+          "stream": "eeg",
+          "start_s": 344.7389642038597,
+          "end_s": 344.7986889063127,
+          "duration_s": 0.059724702452967904,
+          "type": "stream_gap"
+        },
+        {
+          "stream": "eeg",
+          "start_s": 354.2551049219378,
+          "end_s": 354.31794820546884,
+          "duration_s": 0.06284328353103774,
+          "type": "stream_gap"
+        },
+        {
+          "stream": "eeg",
+          "start_s": 430.9750783324221,
+          "end_s": 431.0621948863436,
+          "duration_s": 0.08711655392153261,
+          "type": "stream_gap"
+        },
+        {
+          "stream": "eeg",
+          "start_s": 486.2503003550937,
+          "end_s": 486.3189507057423,
+          "duration_s": 0.06865035064856784,
+          "type": "stream_gap"
+        },
+        {
+          "stream": "eeg",
+          "start_s": 505.997198996758,
+          "end_s": 506.3370938203284,
+          "duration_s": 0.3398948235703756,
+          "type": "stream_gap"
+        },
+        {
+          "stream": "eeg",
+          "start_s": 528.6075000282035,
+          "end_s": 528.7098039537345,
+          "duration_s": 0.10230392553103229,
+          "type": "stream_gap"
+        },
+        {
+          "stream": "eeg",
+          "start_s": 531.4272368150628,
+          "end_s": 531.4995935658208,
+          "duration_s": 0.07235675075799008,
+          "type": "stream_gap"
+        },
+        {
+          "stream": "eeg",
+          "start_s": 538.6233984974615,
+          "end_s": 539.0620733730002,
+          "duration_s": 0.4386748755387089,
+          "type": "stream_gap"
+        },
+        {
+          "stream": "eeg",
+          "start_s": 539.1581378261253,
+          "end_s": 539.2421184990003,
+          "duration_s": 0.08398067287498634,
+          "type": "stream_gap"
+        },
+        {
+          "stream": "eeg",
+          "start_s": 540.9772171065783,
+          "end_s": 541.0391948385159,
+          "duration_s": 0.061977731937531644,
+          "type": "stream_gap"
+        },
+        {
+          "stream": "eeg",
+          "start_s": 575.3416801900785,
+          "end_s": 575.4519761647107,
+          "duration_s": 0.11029597463220853,
+          "type": "stream_gap"
+        },
+        {
+          "stream": "eeg",
+          "start_s": 672.8944151295545,
+          "end_s": 672.959363134094,
+          "duration_s": 0.06494800453947391,
+          "type": "stream_gap"
+        },
+        {
+          "stream": "eeg",
+          "start_s": 696.6810074212035,
+          "end_s": 696.7418591869455,
+          "duration_s": 0.060851765741972486,
+          "type": "stream_gap"
+        },
+        {
+          "stream": "eeg",
+          "start_s": 727.6438013256175,
+          "end_s": 727.7023792238128,
+          "duration_s": 0.05857789819538084,
+          "type": "stream_gap"
+        },
+        {
+          "stream": "eeg",
+          "start_s": 773.8975342531098,
+          "end_s": 774.0032388738987,
+          "duration_s": 0.10570462078885612,
+          "type": "stream_gap"
+        },
+        {
+          "stream": "eeg",
+          "start_s": 782.3601981024144,
+          "end_s": 782.4251873095936,
+          "duration_s": 0.06498920717922374,
+          "type": "stream_gap"
+        },
+        {
+          "stream": "eeg",
+          "start_s": 793.0154839404531,
+          "end_s": 793.0705867739844,
+          "duration_s": 0.055102833531236683,
+          "type": "stream_gap"
+        }
+      ]
+    },
+    "ppg": {
+      "samples": 39396,
+      "packets": 1407,
+      "samples_per_packet_mode": 28,
+      "effective_rate_hz": 49.648,
+      "segments": 2,
+      "clear_gaps": 1,
+      "samples_lost_est": 68,
+      "loss_pct": 0.17,
+      "host_span_s": 794.77,
+      "first_t": 5.492317850992549,
+      "last_t": 800.2594213195471,
+      "segment_details": [
+        {
+          "stream": "ppg",
+          "segment": 0,
+          "start_s": 5.492317850992549,
+          "end_s": 322.4375693158363,
+          "duration_s": 316.94525146484375,
+          "sample_count": 15736,
+          "packet_count": 562,
+          "sample_rate_hz": 49.64848484848485,
+          "sample_period_s": 0.0201416015625,
+          "clock_offset_s": -122.64369899471058
+        },
+        {
+          "stream": "ppg",
+          "segment": 1,
+          "start_s": 323.8492955871252,
+          "end_s": 800.2594213195471,
+          "duration_s": 476.4101257324219,
+          "sample_count": 23660,
+          "packet_count": 845,
+          "sample_rate_hz": 49.64848484848485,
+          "sample_period_s": 0.0201416015625,
+          "clock_offset_s": -122.62314703982793
+        }
+      ],
+      "gaps": [
+        {
+          "stream": "ppg",
+          "start_s": 322.4375693158363,
+          "end_s": 323.8492955871252,
+          "duration_s": 1.4117262712888987,
+          "type": "stream_gap"
+        }
+      ]
+    },
+    "acc": {
+      "samples": 20070,
+      "packets": 669,
+      "samples_per_packet_mode": 30,
+      "effective_rate_hz": 25.233,
+      "segments": 1,
+      "clear_gaps": 0,
+      "samples_lost_est": 0,
+      "loss_pct": 0.0,
+      "host_span_s": 795.33,
+      "first_t": 5.829452850719008,
+      "last_t": 801.1640903018911,
+      "segment_details": [
+        {
+          "stream": "acc",
+          "segment": 0,
+          "start_s": 5.829452850719008,
+          "end_s": 801.1640903018911,
+          "duration_s": 795.3346374511721,
+          "sample_count": 20070,
+          "packet_count": 669,
+          "sample_rate_hz": 25.23332819959957,
+          "sample_period_s": 0.039630126953125,
+          "clock_offset_s": -122.62275662193724
+        }
+      ],
+      "gaps": []
+    }
+  },
+  "duration_s": 802.222,
+  "eeg_quality": {
+    "recorded_s": 704.7,
+    "repaired_samples": 1356,
+    "usable_any_s": 685.6,
+    "usable_both_s": 679.0,
+    "usable_ch1_s": 685.0,
+    "usable_ch2_s": 679.6,
+    "usable_both_pct_of_session": 84.6,
+    "usable_ch1_pct_of_session": 85.4,
+    "usable_ch2_pct_of_session": 84.7
+  },
+  "eeg_invalid_intervals": [],
+  "connection": {
+    "disconnects": [],
+    "connect_failures": 0,
+    "stalls": 0,
+    "first_connected_s": 4.592175814,
+    "markers": []
+  },
+  "blinks": {
+    "count": 1,
+    "per_min_when_usable": 0.08751458576429405
+  },
+  "muscle_bursts": 5,
+  "movements": {
+    "small_movement": 15,
+    "large_movement": 0,
+    "band_handling": 0
+  },
+  "movement_groups": {
+    "G1": 3,
+    "G2": 5,
+    "G3": 6,
+    "G4": 1
+  },
+  "acc": {
+    "gravity_axis": "x",
+    "gravity_counts": 16555.106523366136
+  },
+  "eye_intervals": [
+    {
+      "state": "closed_likely",
+      "t0": 50.0,
+      "t1": 80.0,
+      "blinks": 0,
+      "blinks_per_min": 0.0,
+      "alpha_db1": 1.9449762869686067,
+      "alpha_db2": 0.6701788640912654
+    },
+    {
+      "state": "closed_likely",
+      "t0": 190.0,
+      "t1": 215.0,
+      "blinks": 0,
+      "blinks_per_min": 0.0,
+      "alpha_db1": 0.9421153027701761,
+      "alpha_db2": 1.1317101726318817
+    },
+    {
+      "state": "closed_likely",
+      "t0": 225.0,
+      "t1": 305.0,
+      "blinks": 0,
+      "blinks_per_min": 0.0,
+      "alpha_db1": 0.37095324434451427,
+      "alpha_db2": -0.6194072866090341
+    },
+    {
+      "state": "closed_likely",
+      "t0": 345.0,
+      "t1": 400.0,
+      "blinks": 0,
+      "blinks_per_min": 0.0,
+      "alpha_db1": 0.7413820280444623,
+      "alpha_db2": 1.0866620426723947
+    },
+    {
+      "state": "closed_likely",
+      "t0": 405.0,
+      "t1": 460.0,
+      "blinks": 0,
+      "blinks_per_min": 0.0,
+      "alpha_db1": -0.5909471788665844,
+      "alpha_db2": -2.212444948824569
+    },
+    {
+      "state": "closed_likely",
+      "t0": 580.0,
+      "t1": 755.0,
+      "blinks": 0,
+      "blinks_per_min": 0.0,
+      "alpha_db1": 1.4250434567111405,
+      "alpha_db2": -0.36974723140970917
+    },
+    {
+      "state": "closed_likely",
+      "t0": 765.0,
+      "t1": 800.0,
+      "blinks": 0,
+      "blinks_per_min": 0.0,
+      "alpha_db1": 2.648418360011697,
+      "alpha_db2": -0.37358458170461134
+    }
+  ],
+  "pulse": {
+    "ok": true,
+    "red_vs_ir_ac_ratio": 1.41003391530326,
+    "reason": null,
+    "median_bpm": 67.387223850445,
+    "min_bpm": 60.894525918977095,
+    "max_bpm": 86.09466355149577,
+    "paced_like_windows": 13,
+    "note": "PPG is approximately 50 Hz: IBI resolution is roughly 20 ms; RMSSD/SDNN are coarse estimates. Treat pulse rate and respiration peak as exploratory."
+  },
+  "labels": null,
+  "warnings": [
+    "eeg: approximately 1.06% estimated packet samples missing (clear gaps only).",
+    "EEG microvolt conversion is copied from the vendor formula and has not been independently calibrated."
+  ]
+}

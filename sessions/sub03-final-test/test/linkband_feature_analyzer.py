@@ -1,36 +1,11 @@
-
 #!/usr/bin/env python3
-"""
-LinkBand feature analyzer.
+"""Link Band session analyzer — packet-clock-aware, quality-first.
 
-Input:
-    session/
-        eeg.csv
-        ppg.csv
-        acc.csv
-        events.jsonl
-        session.json
+Analyzes EEG, PPG and accelerometer streams recorded by Link Band.
+Outputs timeline.csv, windows.csv, report.json, report.md and overview.png.
 
-Output:
-    output/
-        windows.csv
-        timeline.csv
-        segments.csv
-        report.json
-        report.md
-        overview.png
-
-Install:
-    pip install numpy pandas scipy matplotlib
-
-Run:
-    python linkband_feature_analyzer.py sessions/sub03-final-test
-
-Optional:
-    python linkband_feature_analyzer.py sessions/sub03-final-test \
-        --output results/sub03-final-test \
-        --window 4 \
-        --step 1
+The analyzer deliberately reports signal candidates and heuristic eye-state
+estimates; it does not claim that these are clinically validated measurements.
 """
 
 from __future__ import annotations
@@ -38,1454 +13,1215 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import warnings
 from pathlib import Path
 from typing import Any
 
 import numpy as np
 import pandas as pd
+from scipy.ndimage import binary_dilation
+from scipy.signal import butter, sosfiltfilt, welch, find_peaks, peak_widths
+from scipy.integrate import trapezoid
+
+import matplotlib
+matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-from scipy.signal import (
-    butter,
-    sosfiltfilt,
-    welch,
-    find_peaks,
-    peak_widths,
-)
-from scipy.ndimage import median_filter, binary_dilation
 
-
-DEVICE_CLOCK_HZ = 32768.0
+CLOCK_HZ = 32768.0
+CHANNELS = ("ch1", "ch2")
+NOMINAL_RATES = {"eeg": 250.0, "ppg": 50.0, "acc": 30.0}
 
 DEFAULTS = {
-    "host_gap_seconds": 3.0,
-    "window_seconds": 4.0,
-    "step_seconds": 1.0,
-    "eeg_stuck_raw": 8388607,
-    "flat_duration_seconds": 0.5,
-    "glitch_threshold_uv": 8000.0,
-    "glitch_dilation_seconds": 0.3,
-    "settling_slope_uv_s": 500.0,
-    "settling_window_seconds": 5.0,
+    "max_host_gap_s": 3.0,
+    "window_s": 4.0,
+    "step_s": 1.0,
+    "saturation_raw": 8388607,
+    "glitch_mv": 8.0,
+    "glitch_dilate_s": 0.3,
+    "flat_window_s": 0.5,
+    "flat_std_uv": 0.02,
+    "settling_window_s": 2.0,
+    "settling_slope_uv_s": 4500.0,
     "blink_low_hz": 0.5,
     "blink_high_hz": 8.0,
     "blink_prominence_uv": 80.0,
-    "blink_min_width_seconds": 0.04,
-    "blink_max_width_seconds": 0.6,
-    "blink_pair_tolerance_seconds": 0.15,
-    "acc_step": 256,
-    "acc_threshold_steps": 3,
-    "acc_rolling_seconds": 2.0,
+    "blink_min_width_s": 0.04,
+    "blink_max_width_s": 0.60,
+    "blink_pair_tolerance_s": 0.12,
+    "acc_step_raw": 256.0,
+    "acc_deviation_steps": 3.0,
+    "acc_giant_steps": 16.0,
+    "muscle_low_hz": 30.0,
+    "muscle_high_hz": 90.0,
+    "muscle_min_duration_s": 1.0,
+    "muscle_mad_multiplier": 4.0,
+    "alpha_low_hz": 8.0,
+    "alpha_high_hz": 13.0,
+    "eye_closed_excess_db": 3.0,
+    "eye_open_excess_db": 1.5,
+    "eye_relative_alpha_threshold": 0.20,
 }
 
 
-def read_events(path: Path) -> list[dict]:
-    events = []
-    if not path.exists():
-        return events
+def json_safe(value: Any) -> Any:
+    """Recursively convert NumPy values and non-finite numbers to JSON values."""
+    if isinstance(value, dict):
+        return {str(key): json_safe(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [json_safe(item) for item in value]
+    if isinstance(value, np.ndarray):
+        return json_safe(value.tolist())
+    if isinstance(value, np.generic):
+        return json_safe(value.item())
+    if isinstance(value, float) and not math.isfinite(value):
+        return None
+    return value
 
-    with path.open() as f:
-        for line in f:
-            line = line.strip()
-            if not line:
+
+def contiguous_runs(mask: np.ndarray) -> list[tuple[int, int]]:
+    """Return [start, stop) runs of True values."""
+    mask = np.asarray(mask, dtype=bool)
+    if mask.size == 0:
+        return []
+    edges = np.diff(np.r_[False, mask, False].astype(np.int8))
+    starts = np.flatnonzero(edges == 1)
+    stops = np.flatnonzero(edges == -1)
+    return list(zip(starts.tolist(), stops.tolist()))
+
+
+def load_session(root: Path):
+    required = ["eeg.csv", "ppg.csv", "acc.csv", "session.json", "events.jsonl"]
+    missing = [name for name in required if not (root / name).is_file()]
+    if missing:
+        raise FileNotFoundError(f"Missing session files in {root}: {missing}")
+
+    meta = json.loads((root / "session.json").read_text(encoding="utf-8"))
+    streams = {
+        name: pd.read_csv(root / f"{name}.csv")
+        for name in ("eeg", "ppg", "acc")
+    }
+
+    events = []
+    for line_number, line in enumerate(
+        (root / "events.jsonl").read_text(encoding="utf-8").splitlines(),
+        start=1,
+    ):
+        if not line.strip():
+            continue
+        try:
+            events.append(json.loads(line))
+        except json.JSONDecodeError:
+            warnings.warn(
+                f"Ignoring invalid events.jsonl line {line_number}: {line!r}"
+            )
+
+    return meta, streams, events
+
+
+def reconstruct_clock(
+    df: pd.DataFrame,
+    stream: str,
+    start_ns: int,
+    max_host_gap_s: float,
+):
+    """Reconstruct sample times from packet timestamps and in-packet positions.
+
+    Packet timestamps are assumed to identify the first sample in each packet.
+    Packet acquisition order is preserved when detecting resets. The resulting
+    DataFrame is then sorted chronologically within each reconstructed segment.
+    """
+    if stream not in NOMINAL_RATES:
+        raise ValueError(f"Unknown stream {stream!r}")
+    if df.empty:
+        raise ValueError(f"{stream}: CSV contains no samples")
+
+    d = df.copy().reset_index(drop=True)
+    required = ["packet_index", "pos_in_packet", "dev_ts_raw", "host_monotonic_ns"]
+    missing = [col for col in required if col not in d.columns]
+    if missing:
+        raise ValueError(f"{stream}.csv is missing columns: {missing}")
+
+    for col in required:
+        d[col] = pd.to_numeric(d[col], errors="raise")
+    if d[required].isna().any().any():
+        raise ValueError(f"{stream}: packet clock columns contain missing values")
+
+    # Consecutive equal packet_index rows form one packet. A reset/reused index
+    # later in acquisition order therefore cannot merge separate packet runs.
+    packet_run = d["packet_index"].ne(d["packet_index"].shift()).cumsum()
+    packets = []
+
+    for run_id, group in d.groupby(packet_run, sort=False):
+        group = group.sort_values("pos_in_packet", kind="stable")
+        positions = group["pos_in_packet"].to_numpy(dtype=float)
+        if not np.isfinite(positions).all():
+            raise ValueError(f"{stream}: non-finite pos_in_packet")
+        if np.any(positions < 0) or not np.allclose(positions, np.round(positions)):
+            raise ValueError(f"{stream}: pos_in_packet must contain non-negative integers")
+        if len(np.unique(positions)) != len(positions):
+            raise ValueError(f"{stream}: duplicate pos_in_packet in packet run {run_id}")
+
+        packets.append({
+            "run": int(run_id),
+            "rows": group.index.to_numpy(dtype=np.int64),
+            "dev": float(group["dev_ts_raw"].iloc[0]) / CLOCK_HZ,
+            "host": float(group["host_monotonic_ns"].iloc[0]) / 1e9,
+            "positions": positions,
+            "n": int(len(group)),
+        })
+
+    if not packets:
+        raise ValueError(f"{stream}: no packet runs found")
+
+    dev = np.asarray([p["dev"] for p in packets], dtype=float)
+    host = np.asarray([p["host"] for p in packets], dtype=float)
+    counts = np.asarray([p["n"] for p in packets], dtype=np.int64)
+
+    # Boundaries are deliberately kept as ordinary Python ints. This prevents
+    # non-integral NumPy scalar values ever reaching slice expressions.
+    hard_cuts: list[int] = []
+    for i in range(1, len(packets)):
+        if (
+            dev[i] <= dev[i - 1]
+            or host[i] <= host[i - 1]
+            or host[i] - host[i - 1] > max_host_gap_s
+        ):
+            hard_cuts.append(int(i))
+
+    hard_bounds = [0, *hard_cuts, len(packets)]
+    sample_times = np.full(len(d), np.nan, dtype=float)
+    segment_ids = np.full(len(d), -1, dtype=np.int64)
+    segments = []
+    gaps = []
+    segment_id = 0
+
+    for hard_left, hard_right in zip(hard_bounds[:-1], hard_bounds[1:]):
+        ha, hb = int(hard_left), int(hard_right)
+        if ha >= hb:
+            continue
+
+        local_dev = dev[ha:hb]
+        local_counts = counts[ha:hb]
+
+        # Estimate a sample period using adjacent packet starts divided by the
+        # preceding packet's sample count. Median is robust to isolated loss.
+        if len(local_dev) > 1:
+            deltas = np.diff(local_dev)
+            expected = local_counts[:-1].astype(float)
+            periods = deltas / expected
+            periods = periods[np.isfinite(periods) & (periods > 0)]
+        else:
+            periods = np.asarray([], dtype=float)
+
+        sample_period = (
+            float(np.median(periods)) if periods.size
+            else 1.0 / NOMINAL_RATES[stream]
+        )
+        if not np.isfinite(sample_period) or sample_period <= 0:
+            sample_period = 1.0 / NOMINAL_RATES[stream]
+
+        # A missing packet interval starts a new segment. Never spread missing
+        # time over samples in the next packet.
+        cuts: list[int] = []
+        for j in range(1, len(local_dev)):
+            expected_gap = sample_period * float(local_counts[j - 1])
+            actual_gap = float(local_dev[j] - local_dev[j - 1])
+            if actual_gap > max(expected_gap * 1.5, expected_gap + sample_period):
+                cuts.append(int(ha + j))
+
+        bounds = [ha, *cuts, hb]
+        for left, right in zip(bounds[:-1], bounds[1:]):
+            a, b = int(left), int(right)
+            if a >= b:
                 continue
-            try:
-                events.append(json.loads(line))
-            except json.JSONDecodeError:
+
+            packet_group = packets[a:b]
+            offset = float(np.median(host[a:b] - dev[a:b]))
+            row_indices = []
+
+            for packet in packet_group:
+                idx = packet["rows"]
+                pos = packet["positions"]
+                sample_device_time = packet["dev"] + pos * sample_period
+                session_time = sample_device_time + offset - float(start_ns) / 1e9
+                sample_times[idx] = session_time
+                segment_ids[idx] = segment_id
+                row_indices.extend(idx.tolist())
+
+            row_indices = np.asarray(row_indices, dtype=np.int64)
+            valid_segment_times = sample_times[row_indices]
+            seg_start = float(np.min(valid_segment_times))
+            seg_end = float(np.max(valid_segment_times))
+
+            segments.append({
+                "stream": stream,
+                "segment": int(segment_id),
+                "start_s": seg_start,
+                "end_s": seg_end,
+                "duration_s": max(0.0, seg_end - seg_start),
+                "sample_count": int(len(row_indices)),
+                "packet_count": int(b - a),
+                "sample_rate_hz": float(1.0 / sample_period),
+                "sample_period_s": float(sample_period),
+                "clock_offset_s": offset,
+            })
+            segment_id += 1
+
+    d["session_s"] = sample_times
+    d["segment_id"] = segment_ids
+
+    # Keep explicit inter-segment intervals. Negative/overlapping intervals are
+    # not reported as gaps; the segment metadata still exposes their times.
+    for left, right in zip(segments[:-1], segments[1:]):
+        gap_start = float(left["end_s"])
+        gap_end = float(right["start_s"])
+        if gap_end > gap_start:
+            gaps.append({
+                "stream": stream,
+                "start_s": gap_start,
+                "end_s": gap_end,
+                "duration_s": gap_end - gap_start,
+                "type": "stream_gap",
+                "channel": "",
+                "size": np.nan,
+                "confidence": 1.0,
+            })
+
+    # All downstream detectors assume chronological rows within a segment.
+    # Invalid rows (segment_id=-1) are retained at the end and excluded by the
+    # detectors rather than silently discarded.
+    d = d.sort_values(
+        ["segment_id", "session_s"],
+        kind="stable",
+        na_position="last",
+    ).reset_index(drop=True)
+
+    return d, segments, gaps
+
+
+def measured_rate(df: pd.DataFrame) -> float:
+    if df.empty or "segment_id" not in df or "session_s" not in df:
+        return np.nan
+
+    periods = []
+    for sid in df["segment_id"].unique():
+        if int(sid) < 0:
+            continue
+        t = df.loc[df.segment_id == sid, "session_s"].to_numpy(dtype=float)
+        t = np.sort(t[np.isfinite(t)])
+        dt = np.diff(t)
+        dt = dt[np.isfinite(dt) & (dt > 0)]
+        if dt.size:
+            periods.extend(dt.tolist())
+
+    if not periods:
+        return np.nan
+    return float(1.0 / np.median(np.asarray(periods, dtype=float)))
+
+
+def bandpower(freq, psd, low: float, high: float) -> float:
+    mask = (freq >= low) & (freq < high)
+    if np.count_nonzero(mask) < 2:
+        return np.nan
+    return float(trapezoid(psd[mask], freq[mask]))
+
+
+def quality_layer(eeg: pd.DataFrame, cfg: dict, fs: float):
+    t = eeg.session_s.to_numpy(dtype=float)
+    segids = eeg.segment_id.to_numpy(dtype=int)
+    clock_invalid = (segids < 0) | ~np.isfinite(t)
+
+    flags = {}
+    events = []
+
+    for ch in CHANNELS:
+        raw_col = f"{ch}_raw"
+        uv_col = f"{ch}_uv"
+        if raw_col not in eeg or uv_col not in eeg:
+            raise ValueError(f"eeg.csv requires {raw_col} and {uv_col}")
+
+        raw = pd.to_numeric(eeg[raw_col], errors="coerce").to_numpy(dtype=float)
+        uv = pd.to_numeric(eeg[uv_col], errors="coerce").to_numpy(dtype=float)
+
+        saturation_raw = float(cfg["saturation_raw"])
+        saturation = (
+            (raw == saturation_raw)
+            | (raw == -saturation_raw)
+            | (raw == -(saturation_raw + 1))
+        )
+
+        flat = np.zeros(len(t), dtype=bool)
+        glitch = np.zeros(len(t), dtype=bool)
+        settling = np.zeros(len(t), dtype=bool)
+
+        flat_n = max(3, int(round(cfg["flat_window_s"] * fs)))
+        dilation_n = max(1, int(round(cfg["glitch_dilate_s"] * fs)))
+        settling_n = max(3, int(round(cfg["settling_window_s"] * fs)))
+        half = max(2, settling_n // 2)
+
+        for sid in np.unique(segids):
+            if sid < 0:
                 continue
+            ix = np.flatnonzero(segids == sid)
+            if ix.size == 0:
+                continue
+            x = uv[ix]
+
+            # Flatline detection is local to the segment. Non-finite samples
+            # are independently flagged below and excluded from this statistic.
+            if len(ix) >= flat_n:
+                finite_x = np.nan_to_num(x, nan=0.0, posinf=0.0, neginf=0.0)
+                cs = np.r_[0.0, np.cumsum(finite_x)]
+                cs2 = np.r_[0.0, np.cumsum(finite_x * finite_x)]
+                sums = cs[flat_n:] - cs[:-flat_n]
+                sums2 = cs2[flat_n:] - cs2[:-flat_n]
+                variance = np.maximum(0.0, sums2 / flat_n - (sums / flat_n) ** 2)
+                sd = np.sqrt(variance)
+                finite_count = np.convolve(
+                    np.isfinite(x).astype(np.int32),
+                    np.ones(flat_n, dtype=np.int32),
+                    mode="valid",
+                )
+                flat_starts = np.flatnonzero(
+                    (sd < float(cfg["flat_std_uv"])) & (finite_count == flat_n)
+                )
+                for k in flat_starts:
+                    flat[ix[k:k + flat_n]] = True
+
+            local_glitch = np.zeros(len(ix), dtype=bool)
+            if len(ix) > 1:
+                diffs = np.abs(np.diff(x))
+                local_glitch[1:] = diffs > float(cfg["glitch_mv"]) * 1000.0
+            local_glitch = binary_dilation(
+                local_glitch,
+                structure=np.ones(2 * dilation_n + 1, dtype=bool),
+            )
+            glitch[ix] = local_glitch
+
+            # Compare medians of two halves to flag large early settling/drift.
+            for i in range(settling_n, len(ix) + 1):
+                left_slice = x[i - settling_n:i - half]
+                right_slice = x[i - half:i]
+                left = np.nanmedian(left_slice) if np.isfinite(left_slice).any() else np.nan
+                right = np.nanmedian(right_slice) if np.isfinite(right_slice).any() else np.nan
+                elapsed = max((settling_n - half) / fs, 1e-6)
+                slope = (right - left) / elapsed
+                if np.isfinite(slope) and abs(slope) > float(cfg["settling_slope_uv_s"]):
+                    settling[ix[i - settling_n:i]] = True
+
+        leadoff_col = f"leadoff_{ch}"
+        if leadoff_col in eeg.columns:
+            leadoff = eeg[leadoff_col].fillna(False).astype(bool).to_numpy()
+        else:
+            leadoff = np.zeros(len(eeg), dtype=bool)
+
+        combined = (
+            saturation | flat | glitch | settling | leadoff
+            | ~np.isfinite(uv) | clock_invalid
+        )
+
+        flags[ch] = {
+            "saturation": saturation,
+            "flat": flat,
+            "glitch": glitch,
+            "settling": settling,
+            "leadoff": leadoff,
+            "clock_invalid": clock_invalid.copy(),
+            "combined": combined,
+        }
+
+        # Emit events independently for each segment so runs cannot merge over
+        # reconnects, packet loss or timestamp resets.
+        for name, mask in (
+            ("saturation", saturation),
+            ("flat", flat),
+            ("step_glitch", glitch),
+            ("settling", settling),
+            ("leadoff", leadoff),
+        ):
+            for sid in np.unique(segids):
+                if sid < 0:
+                    continue
+                ix = np.flatnonzero(segids == sid)
+                for a, b in contiguous_runs(mask[ix]):
+                    run_indices = ix[a:b]
+                    run_values = uv[run_indices]
+                    events.append({
+                        "start_s": float(t[run_indices[0]]),
+                        "end_s": float(t[run_indices[-1]]),
+                        "type": name,
+                        "channel": ch,
+                        "segment": int(sid),
+                        "size": (
+                            float(np.nanmax(np.abs(run_values)))
+                            if np.isfinite(run_values).any() else np.nan
+                        ),
+                        "confidence": 1.0,
+                        "samples": int(len(run_indices)),
+                    })
+
+    return flags, events
+
+
+def blink_detector(eeg: pd.DataFrame, flags: dict, fs: float, cfg: dict):
+    if not np.isfinite(fs) or fs <= 2 * float(cfg["blink_high_hz"]):
+        warnings.warn("Skipping blink detection: EEG rate is too low for configured band")
+        return []
+
+    t = eeg.session_s.to_numpy(dtype=float)
+    segids = eeg.segment_id.to_numpy(dtype=int)
+    peaks = {ch: [] for ch in CHANNELS}
+
+    sos = butter(
+        3,
+        [float(cfg["blink_low_hz"]), float(cfg["blink_high_hz"])],
+        btype="bandpass",
+        fs=fs,
+        output="sos",
+    )
+
+    for ch in CHANNELS:
+        signal = pd.to_numeric(eeg[f"{ch}_uv"], errors="coerce").to_numpy(dtype=float)
+        bad = flags[ch]["combined"]
+
+        for sid in np.unique(segids):
+            if sid < 0:
+                continue
+            ix = np.flatnonzero(segids == sid)
+            if len(ix) < int(fs):
+                continue
+
+            for a, b in contiguous_runs(~bad[ix]):
+                local_indices = ix[a:b]
+                if len(local_indices) < max(3, int(fs)):
+                    continue
+                signal_run = signal[local_indices]
+                if not np.isfinite(signal_run).all():
+                    continue
+                try:
+                    filtered = sosfiltfilt(sos, signal_run)
+                except ValueError:
+                    continue
+
+                for polarity in (1, -1):
+                    polarity_signal = polarity * filtered
+                    locs, props = find_peaks(
+                        polarity_signal,
+                        distance=max(1, int(fs * 0.02)),
+                        prominence=float(cfg["blink_prominence_uv"]),
+                    )
+                    if not len(locs):
+                        continue
+
+                    widths = peak_widths(
+                        polarity_signal, locs, rel_height=0.5
+                    )[0] / fs
+
+                    for j, peak in enumerate(locs):
+                        width = float(widths[j])
+                        if float(cfg["blink_min_width_s"]) <= width <= float(cfg["blink_max_width_s"]):
+                            peaks[ch].append({
+                                "t": float(t[local_indices[peak]]),
+                                "polarity": int(polarity),
+                                "prominence": float(props["prominences"][j]),
+                                "width": width,
+                                "segment": int(sid),
+                            })
+
+    events = []
+    used_ch2 = set()
+    tolerance = float(cfg["blink_pair_tolerance_s"])
+
+    for p in sorted(peaks["ch1"], key=lambda item: item["t"]):
+        candidates = [
+            (abs(q["t"] - p["t"]), j, q)
+            for j, q in enumerate(peaks["ch2"])
+            if j not in used_ch2
+            and q["segment"] == p["segment"]
+            and q["polarity"] == p["polarity"]
+            and abs(q["t"] - p["t"]) <= tolerance
+        ]
+        if not candidates:
+            continue
+
+        _, j, q = min(candidates, key=lambda item: item[0])
+        used_ch2.add(j)
+        events.append({
+            "start_s": min(p["t"], q["t"]),
+            "end_s": max(p["t"], q["t"]),
+            "type": "blink",
+            "channel": "ch1+ch2",
+            "segment": int(p["segment"]),
+            "size": (p["prominence"] + q["prominence"]) / 2.0,
+            "confidence": min(
+                1.0,
+                min(p["prominence"], q["prominence"])
+                / max(float(cfg["blink_prominence_uv"]) * 3.0, 1e-12),
+            ),
+            "width_s": (p["width"] + q["width"]) / 2.0,
+        })
 
     return events
 
 
-def load_session(path: Path) -> dict:
-    session_file = path / "session.json"
-    if session_file.exists():
-        try:
-            return json.loads(session_file.read_text())
-        except json.JSONDecodeError:
-            pass
-    return {}
-
-
-def load_stream(path: Path, name: str) -> pd.DataFrame:
-    file = path / f"{name}.csv"
-    if not file.exists():
-        raise FileNotFoundError(file)
-
-    df = pd.read_csv(file)
-
-    required = {
-        "dev_ts_raw",
-        "host_monotonic_ns",
-    }
-    missing = required - set(df.columns)
-
-    if missing:
-        raise ValueError(
-            f"{file.name}: missing columns {sorted(missing)}"
-        )
-
-    df["dev_ts_raw"] = pd.to_numeric(
-        df["dev_ts_raw"], errors="coerce"
-    )
-    df["host_monotonic_ns"] = pd.to_numeric(
-        df["host_monotonic_ns"], errors="coerce"
-    )
-
-    df = df.dropna(
-        subset=["dev_ts_raw", "host_monotonic_ns"]
-    ).reset_index(drop=True)
-
-    return df
-
-
-def session_start_monotonic(events: list[dict], streams: dict) -> float:
-    starts = [
-        float(e["host_monotonic_ns"]) / 1e9
-        for e in events
-        if e.get("kind") == "session_start"
-        and e.get("host_monotonic_ns") is not None
-    ]
-
-    if starts:
-        return min(starts)
-
-    # Fallback only if the session_start event is missing.
-    first_times = []
-
-    for df in streams.values():
-        if not df.empty:
-            first_times.append(
-                float(df["host_monotonic_ns"].iloc[0]) / 1e9
-            )
-
-    if not first_times:
-        raise ValueError("No timestamps available")
-
-    return min(first_times)
-
-
-def segment_stream(
-    df: pd.DataFrame,
-    stream_name: str,
-    session_start: float,
-) -> tuple[pd.DataFrame, list[dict]]:
-    """
-    Split when device clock moves backwards or host gap > 3 seconds.
-
-    Within each segment:
-        time = device_seconds + median(host_seconds - device_seconds)
-               - session_start
-    """
-
-    if df.empty:
-        return df.copy(), []
-
-    device_s = df["dev_ts_raw"].to_numpy(dtype=float) / DEVICE_CLOCK_HZ
-    host_s = df["host_monotonic_ns"].to_numpy(dtype=float) / 1e9
-
-    boundaries = [0]
-
-    for i in range(1, len(df)):
-        device_backwards = device_s[i] <= device_s[i - 1]
-        host_gap = host_s[i] - host_s[i - 1] > DEFAULTS[
-            "host_gap_seconds"
-        ]
-
-        if device_backwards or host_gap:
-            boundaries.append(i)
-
-    boundaries.append(len(df))
-
-    frames = []
-    metadata = []
-
-    for segment_id, (a, b) in enumerate(
-        zip(boundaries[:-1], boundaries[1:])
-    ):
-        part = df.iloc[a:b].copy().reset_index(drop=True)
-
-        if len(part) < 2:
-            continue
-
-        dev = (
-            part["dev_ts_raw"].to_numpy(dtype=float)
-            / DEVICE_CLOCK_HZ
-        )
-        host = (
-            part["host_monotonic_ns"].to_numpy(dtype=float)
-            / 1e9
-        )
-
-        offsets = host - dev
-        offset = float(np.median(offsets))
-
-        t = dev + offset - session_start
-
-        # Reject pathological/non-monotonic segment mappings.
-        if not np.all(np.diff(t) > 0):
-            continue
-
-        rate = 1.0 / float(np.median(np.diff(t)))
-
-        part["time_s"] = t
-        part["segment_id"] = segment_id
-
-        frames.append(part)
-
-        metadata.append({
-            "stream": stream_name,
-            "segment_id": segment_id,
-            "first_sample": int(a),
-            "last_sample_exclusive": int(b),
-            "samples": int(len(part)),
-            "start_s": float(t[0]),
-            "end_s": float(t[-1]),
-            "duration_s": float(t[-1] - t[0]),
-            "estimated_rate_hz": rate,
-            "device_offset_s": offset,
-        })
-
-    if not frames:
-        return pd.DataFrame(), metadata
-
-    return pd.concat(frames, ignore_index=True), metadata
-
-
-def contiguous_runs(mask: np.ndarray) -> list[tuple[int, int]]:
-    """Return half-open intervals where mask is true."""
-
-    mask = np.asarray(mask, dtype=bool)
-
-    if len(mask) == 0:
-        return []
-
-    edges = np.diff(
-        np.concatenate(([False], mask, [False])).astype(int)
-    )
-
-    starts = np.where(edges == 1)[0]
-    ends = np.where(edges == -1)[0]
-
-    return list(zip(starts, ends))
-
-
-def add_timeline(
-    timeline: list[dict],
-    start: float,
-    end: float,
-    event_type: str,
-    channel: str = "",
-    size: float | None = None,
-    confidence: float | None = None,
-    details: str = "",
-):
-    if not np.isfinite(start) or not np.isfinite(end):
-        return
-
-    if end <= start:
-        return
-
-    timeline.append({
-        "start_s": float(start),
-        "end_s": float(end),
-        "type": event_type,
-        "channel": channel,
-        "size": size,
-        "confidence": confidence,
-        "details": details,
-    })
-
-
-def bandpass(
-    signal: np.ndarray,
-    fs: float,
-    low: float,
-    high: float,
-) -> np.ndarray:
-    nyquist = fs / 2.0
-
-    if low <= 0 or high >= nyquist or low >= high:
-        raise ValueError(
-            f"Invalid bandpass {low}-{high} Hz at fs={fs}"
-        )
-
-    sos = butter(
-        4,
-        [low / nyquist, high / nyquist],
-        btype="bandpass",
-        output="sos",
-    )
-
-    return sosfiltfilt(sos, signal)
-
-
-def calculate_quality(
-    df: pd.DataFrame,
-    channel: str,
-    raw_channel: str,
-    fs: float,
-    timeline: list[dict],
-) -> np.ndarray:
-    """
-    Returns True for samples considered usable.
-
-    Flags:
-      - saturation
-      - flat signal
-      - large single-sample steps
-      - settling/DC slope
-      - lead-off
-    """
-
-    values = df[channel].to_numpy(dtype=float)
-    raw = df[raw_channel].to_numpy(dtype=float)
-    t = df["time_s"].to_numpy(dtype=float)
-
-    n = len(values)
-    flags = np.zeros(n, dtype=bool)
-
-    # Saturation.
-    stuck = np.abs(raw) >= DEFAULTS["eeg_stuck_raw"]
-
-    for a, b in contiguous_runs(stuck):
-        flags[a:b] = True
-        add_timeline(
-            timeline,
-            t[a],
-            t[min(b - 1, n - 1)],
-            "eeg_saturation",
-            channel,
-            details="Raw ADC at maximum/minimum",
-        )
-
-    # Flat signal: effectively unchanged for at least 0.5 seconds.
-    diff = np.abs(np.diff(values))
-    flat = np.concatenate(([False], diff < 1e-6))
-
-    min_flat = max(
-        2, int(DEFAULTS["flat_duration_seconds"] * fs)
-    )
-
-    for a, b in contiguous_runs(flat):
-        if b - a >= min_flat:
-            flags[a:b] = True
-            add_timeline(
-                timeline,
-                t[a],
-                t[min(b - 1, n - 1)],
-                "eeg_flat",
-                channel,
-                details="Near-zero sample-to-sample variation",
-            )
-
-    # Single-sample step glitches.
-    steps = np.abs(np.diff(values))
-    glitch = np.concatenate((
-        [False],
-        steps > DEFAULTS["glitch_threshold_uv"],
-    ))
-
-    dilation = max(
-        1,
-        int(DEFAULTS["glitch_dilation_seconds"] * fs),
-    )
-
-    glitch = binary_dilation(
-        glitch,
-        structure=np.ones(2 * dilation + 1, dtype=bool),
-    )
-
-    flags |= glitch
-
-    for a, b in contiguous_runs(glitch):
-        add_timeline(
-            timeline,
-            t[a],
-            t[min(b - 1, n - 1)],
-            "eeg_step_glitch",
-            channel,
-            size=float(np.max(steps[max(0, a - 1):b]))
-            if len(steps) else None,
-            details="Large sample-to-sample voltage step; dilated",
-        )
-
-    # Settling / large DC drift.
-    settle_samples = max(
-        3, int(DEFAULTS["settling_window_seconds"] * fs)
-    )
-
-    smooth = median_filter(
-        values,
-        size=max(3, int(fs * 0.5)),
-        mode="nearest",
-    )
-
-    # Approximate local slope using a centered difference.
-    half = max(1, settle_samples // 2)
-    left = np.roll(smooth, half)
-    right = np.roll(smooth, -half)
-
-    slope = np.abs(right - left) / (
-        2 * half / fs
-    )
-
-    settling = slope > DEFAULTS["settling_slope_uv_s"]
-    settling[:half] = False
-    settling[-half:] = False
-
-    flags |= settling
-
-    for a, b in contiguous_runs(settling):
-        add_timeline(
-            timeline,
-            t[a],
-            t[min(b - 1, n - 1)],
-            "eeg_settling",
-            channel,
-            size=float(np.nanmax(slope[a:b])),
-            details="Large local DC slope",
-        )
-
-    # Lead-off if the device provides it.
-    lead_col = "leadoff_ch1" if channel == "ch1_uv" else "leadoff_ch2"
-
-    if lead_col in df.columns:
-        lead = df[lead_col].fillna(False).astype(bool).to_numpy()
-        flags |= lead
-
-        for a, b in contiguous_runs(lead):
-            add_timeline(
-                timeline,
-                t[a],
-                t[min(b - 1, n - 1)],
-                "eeg_leadoff",
-                channel,
-            )
-
-    return ~flags
-
-
-def extract_blinks(
-    df: pd.DataFrame,
-    channel: str,
-    fs: float,
-    usable: np.ndarray,
-    timeline: list[dict],
-) -> list[dict]:
-    """
-    Detect candidate blinks from 0.5-8 Hz EEG.
-
-    Detection is per channel. Bilateral pairing is performed later.
-    """
-
-    values = df[channel].to_numpy(dtype=float)
-    t = df["time_s"].to_numpy(dtype=float)
-
-    output = []
-
-    if len(values) < int(fs * 2):
-        return output
-
-    filtered = bandpass(
-        values,
-        fs,
-        DEFAULTS["blink_low_hz"],
-        DEFAULTS["blink_high_hz"],
-    )
-
-    min_width = DEFAULTS["blink_min_width_seconds"] * fs
-    max_width = DEFAULTS["blink_max_width_seconds"] * fs
-
-    # Find both positive and negative peaks.
-    for polarity in (1, -1):
-        peaks, props = find_peaks(
-            polarity * filtered,
-            prominence=DEFAULTS["blink_prominence_uv"],
-            width=(min_width, max_width),
-            distance=max(1, int(0.2 * fs)),
-        )
-
-        for i, peak in enumerate(peaks):
-            width = float(props["widths"][i] / fs)
-
-            if not usable[peak]:
+def acc_detector(acc: pd.DataFrame, cfg: dict):
+    if acc.empty:
+        return [], np.nan
+
+    required = {"x_raw", "y_raw", "z_raw"}
+    if not required.issubset(acc.columns):
+        raise ValueError(f"acc.csv is missing columns: {sorted(required - set(acc.columns))}")
+
+    rate = measured_rate(acc)
+    if not np.isfinite(rate):
+        return [], np.nan
+
+    t = acc.session_s.to_numpy(dtype=float)
+    segids = acc.segment_id.to_numpy(dtype=int)
+    window = max(3, int(round(2 * rate)))
+    threshold = float(cfg["acc_step_raw"]) * float(cfg["acc_deviation_steps"])
+    events = []
+
+    for axis in ("x_raw", "y_raw", "z_raw"):
+        values = pd.to_numeric(acc[axis], errors="coerce").to_numpy(dtype=float)
+        deviation = np.full(len(values), np.nan, dtype=float)
+
+        for sid in np.unique(segids):
+            if sid < 0:
                 continue
-
-            event = {
-                "time_s": float(t[peak]),
-                "channel": channel,
-                "polarity": polarity,
-                "prominence_uv": float(props["prominences"][i]),
-                "width_s": width,
-            }
-
-            output.append(event)
-
-            add_timeline(
-                timeline,
-                t[peak] - width / 2,
-                t[peak] + width / 2,
-                "blink_candidate",
-                channel,
-                size=float(props["prominences"][i]),
-                confidence=None,
-                details=f"polarity={polarity}, width={width:.3f}s",
-            )
-
-    return output
-
-
-def pair_blinks(
-    candidates: list[dict],
-    timeline: list[dict],
-):
-    """Pair same-polarity channel events within the time tolerance."""
-
-    ch1 = [x for x in candidates if x["channel"] == "ch1_uv"]
-    ch2 = [x for x in candidates if x["channel"] == "ch2_uv"]
-
-    tolerance = DEFAULTS["blink_pair_tolerance_seconds"]
-    used = set()
-    pairs = []
-
-    for a in ch1:
-        possible = [
-            (abs(a["time_s"] - b["time_s"]), j, b)
-            for j, b in enumerate(ch2)
-            if j not in used
-            and a["polarity"] == b["polarity"]
-            and abs(a["time_s"] - b["time_s"]) <= tolerance
-        ]
-
-        if not possible:
-            continue
-
-        _, j, b = min(possible, key=lambda x: x[0])
-        used.add(j)
-
-        center = (a["time_s"] + b["time_s"]) / 2
-
-        pairs.append({
-            "time_s": center,
-            "prominence_uv": (
-                a["prominence_uv"] + b["prominence_uv"]
-            ) / 2,
-            "width_s": max(a["width_s"], b["width_s"]),
-        })
-
-        add_timeline(
-            timeline,
-            center - max(a["width_s"], b["width_s"]) / 2,
-            center + max(a["width_s"], b["width_s"]) / 2,
-            "bilateral_blink",
-            "ch1+ch2",
-            size=float(
-                (a["prominence_uv"] + b["prominence_uv"]) / 2
-            ),
-            details="Same-polarity candidates paired across channels",
-        )
-
-    return pairs
-
-
-def detect_acc(
-    df: pd.DataFrame,
-    timeline: list[dict],
-) -> pd.DataFrame:
-    if df.empty:
-        return pd.DataFrame()
-
-    t = df["time_s"].to_numpy(dtype=float)
-
-    axes = ["x_raw", "y_raw", "z_raw"]
-
-    for axis in axes:
-        if axis not in df.columns:
-            continue
-
-        values = df[axis].to_numpy(dtype=float)
-
-        # Estimate rate from device-derived segment time.
-        fs = 1.0 / float(np.median(np.diff(t)))
-
-        rolling = max(
-            3,
-            int(DEFAULTS["acc_rolling_seconds"] * fs),
-        )
-
-        baseline = median_filter(
-            values,
-            size=rolling,
-            mode="nearest",
-        )
-
-        deviation = values - baseline
-        threshold = (
-            DEFAULTS["acc_step"]
-            * DEFAULTS["acc_threshold_steps"]
-        )
-
-        peaks, props = find_peaks(
-            np.abs(deviation),
-            height=threshold,
-            distance=max(1, int(0.25 * fs)),
-        )
-
-        for peak in peaks:
-            add_timeline(
-                timeline,
-                t[peak] - 0.1,
-                t[peak] + 0.1,
-                "acc_axis_movement",
-                axis,
-                size=float(abs(deviation[peak])),
-                details=f"deviation_raw={deviation[peak]:.1f}",
-            )
-
-    return df
-
-
-def eeg_window_features(
-    df: pd.DataFrame,
-    channel: str,
-    usable: np.ndarray,
-    start: float,
-    end: float,
-) -> dict:
-    t = df["time_s"].to_numpy(dtype=float)
-    values = df[channel].to_numpy(dtype=float)
-
-    selected = (t >= start) & (t < end)
-
-    indices = np.where(selected)[0]
-
-    result = {
-        f"{channel}_usable": False,
-    }
-
-    if len(indices) < 16:
-        return result
-
-    x = values[indices]
-    q = usable[indices]
-
-    usable_fraction = float(np.mean(q))
-
-    result[f"{channel}_usable_fraction"] = usable_fraction
-
-    if usable_fraction < 0.95:
-        return result
-
-    x = x[q]
-
-    if len(x) < 16:
-        return result
-
-    # Estimate sample rate within this segment/window.
-    local_t = t[indices][q]
-    fs = 1.0 / float(np.median(np.diff(local_t)))
-
-    if fs <= 0:
-        return result
-
-    x = x - np.mean(x)
-
-    # Basic time-domain features.
-    result.update({
-        f"{channel}_usable": True,
-        f"{channel}_mean_uv": float(np.mean(values[indices][q])),
-        f"{channel}_std_uv": float(np.std(x)),
-        f"{channel}_rms_uv": float(np.sqrt(np.mean(x ** 2))),
-        f"{channel}_peak_to_peak_uv": float(np.ptp(x)),
-    })
-
-    if fs / 2 <= 30:
-        return result
-
-    frequencies, psd = welch(
-        x,
-        fs=fs,
-        nperseg=min(len(x), max(32, int(fs * 2))),
-    )
-
-    def power(low: float, high: float) -> float:
-        mask = (frequencies >= low) & (frequencies < high)
-
-        if np.sum(mask) < 2:
-            return float("nan")
-
-        return float(np.trapezoid(psd[mask], frequencies[mask]))
-
-    bands = {
-        "delta": (1, 4),
-        "theta": (4, 8),
-        "alpha": (8, 13),
-        "beta": (13, 30),
-        "low_gamma": (30, min(45, fs / 2 - 1)),
-    }
-
-    powers = {
-        name: power(*limits)
-        for name, limits in bands.items()
-    }
-
-    total = power(1, min(45, fs / 2 - 1))
-
-    for name, value in powers.items():
-        result[f"{channel}_{name}_power"] = value
-        result[f"{channel}_{name}_relative"] = (
-            value / total
-            if np.isfinite(value) and total > 0
-            else float("nan")
-        )
-
-    # 1/f baseline: fit log(PSD) versus log(frequency).
-    # Alpha residual is measured relative to that fitted baseline.
-    fit_mask = (
-        (frequencies >= 2)
-        & (frequencies <= 30)
-        & (psd > 0)
-        & ~((frequencies >= 7.5) & (frequencies <= 13.5))
-    )
-
-    if np.sum(fit_mask) >= 5:
-        log_f = np.log10(frequencies[fit_mask])
-        log_p = np.log10(psd[fit_mask])
-
-        slope, intercept = np.polyfit(log_f, log_p, 1)
-
-        alpha_mask = (
-            (frequencies >= 8)
-            & (frequencies <= 13)
-            & (psd > 0)
-        )
-
-        if np.any(alpha_mask):
-            predicted = (
-                intercept + slope * np.log10(frequencies[alpha_mask])
-            )
-
-            residual = (
-                np.log10(psd[alpha_mask]) - predicted
-            )
-
-            result[f"{channel}_one_over_f_slope"] = float(slope)
-            result[f"{channel}_alpha_residual_db"] = float(
-                10 * np.mean(residual)
-            )
-
-    return result
-
-
-def ppg_window_features(
-    df: pd.DataFrame,
-    start: float,
-    end: float,
-) -> dict:
-    result = {}
-
-    if df.empty:
-        return result
-
-    t = df["time_s"].to_numpy(dtype=float)
-    selected = (t >= start) & (t < end)
-    part = df.loc[selected]
-
-    if len(part) < 30:
-        return result
-
-    local_t = part["time_s"].to_numpy(dtype=float)
-    fs = 1.0 / float(np.median(np.diff(local_t)))
-
-    for channel in ("red_raw", "ir_raw"):
-        if channel not in part.columns:
-            continue
-
-        x = part[channel].to_numpy(dtype=float)
-        result[f"ppg_{channel}_mean"] = float(np.mean(x))
-        result[f"ppg_{channel}_std"] = float(np.std(x))
-        result[f"ppg_{channel}_range"] = float(np.ptp(x))
-
-    if "ir_raw" not in part.columns:
-        return result
-
-    x = part["ir_raw"].to_numpy(dtype=float)
-
-    try:
-        filtered = bandpass(x, fs, 0.5, min(4.0, fs / 2 - 1))
-    except ValueError:
-        return result
-
-    peaks, _ = find_peaks(
-        filtered,
-        distance=max(1, int(fs * 0.35)),
-        prominence=max(1.0, np.std(filtered) * 0.3),
-    )
-
-    if len(peaks) >= 2:
-        peak_times = local_t[peaks]
-        intervals = np.diff(peak_times)
-
-        valid = intervals[
-            (intervals >= 0.3) & (intervals <= 2.0)
-        ]
-
-        if len(valid):
-            result["ppg_hr_bpm"] = float(60 / np.median(valid))
-            result["ppg_ibi_mean_s"] = float(np.mean(valid))
-
-            if len(valid) >= 2:
-                result["ppg_rmssd_ms"] = float(
-                    np.sqrt(np.mean(np.diff(valid) ** 2)) * 1000
+            ix = np.flatnonzero(segids == sid)
+            if len(ix) < 3:
+                continue
+            local_values = values[ix]
+            med = pd.Series(local_values).rolling(
+                window,
+                center=True,
+                min_periods=max(2, window // 3),
+            ).median().to_numpy(dtype=float)
+            deviation[ix] = local_values - med
+
+        # Segment-local run detection and gap bridging.
+        for sid in np.unique(segids):
+            if sid < 0:
+                continue
+            ix = np.flatnonzero(segids == sid)
+            local = np.abs(deviation[ix]) >= threshold
+            runs = contiguous_runs(local)
+            bridge = max(1, int(round(0.16 * rate)))
+            for (_, previous_stop), (next_start, _) in zip(runs[:-1], runs[1:]):
+                if next_start - previous_stop <= bridge:
+                    local[previous_stop:next_start] = True
+
+            for a, b in contiguous_runs(local):
+                run_indices = ix[a:b]
+                local_deviation = deviation[run_indices]
+                finite = np.isfinite(local_deviation)
+                if not finite.any():
+                    continue
+                peak_offset = int(np.nanargmax(np.abs(local_deviation)))
+                peak_idx = int(run_indices[peak_offset])
+                size = float(abs(deviation[peak_idx]))
+                giant = size >= float(cfg["acc_step_raw"]) * float(cfg["acc_giant_steps"])
+                events.append({
+                    "start_s": float(t[run_indices[0]]),
+                    "end_s": float(t[run_indices[-1]]),
+                    "type": "acc_movement_giant" if giant else "acc_movement",
+                    "channel": axis[0],
+                    "axis": axis,
+                    "segment": int(sid),
+                    "size": size,
+                    "peak_s": float(t[peak_idx]),
+                    "confidence": min(1.0, size / max(threshold, 1.0) / 8.0),
+                })
+
+    return events, rate
+
+
+def muscle_detector(eeg: pd.DataFrame, flags: dict, fs: float, cfg: dict):
+    events = []
+    thresholds = {}
+    if not np.isfinite(fs) or fs <= float(cfg["muscle_high_hz"]) * 2:
+        return events, {ch: None for ch in CHANNELS}
+
+    window_n = max(8, int(round(fs)))
+    step_n = max(1, int(round(fs * 0.25)))
+    segids = eeg.segment_id.to_numpy(dtype=int)
+    t = eeg.session_s.to_numpy(dtype=float)
+
+    for ch in CHANNELS:
+        x = pd.to_numeric(eeg[f"{ch}_uv"], errors="coerce").to_numpy(dtype=float)
+        bad = flags[ch]["combined"]
+        features = []
+
+        for sid in np.unique(segids):
+            if sid < 0:
+                continue
+            ix = np.flatnonzero(segids == sid)
+            for offset in range(0, len(ix) - window_n + 1, step_n):
+                indices = ix[offset:offset + window_n]
+                a, b = int(indices[0]), int(indices[-1] + 1)
+                window = x[a:b]
+                if bad[a:b].any() or len(window) != window_n or not np.isfinite(window).all():
+                    continue
+
+                freq, psd = welch(
+                    window - np.mean(window),
+                    fs=fs,
+                    nperseg=min(512, len(window)),
                 )
+                power = bandpower(
+                    freq, psd,
+                    float(cfg["muscle_low_hz"]),
+                    float(cfg["muscle_high_hz"]),
+                )
+                if np.isfinite(power):
+                    features.append((a, b, float(power), int(sid)))
 
-    return result
-
-
-def acc_window_features(
-    df: pd.DataFrame,
-    start: float,
-    end: float,
-) -> dict:
-    result = {}
-
-    if df.empty:
-        return result
-
-    t = df["time_s"].to_numpy(dtype=float)
-    part = df[(t >= start) & (t < end)]
-
-    axes = ["x_raw", "y_raw", "z_raw"]
-
-    if len(part) < 5 or not all(x in part for x in axes):
-        return result
-
-    xyz = part[axes].to_numpy(dtype=float)
-    magnitude = np.linalg.norm(xyz, axis=1)
-
-    result["acc_magnitude_mean"] = float(np.mean(magnitude))
-    result["acc_magnitude_std"] = float(np.std(magnitude))
-    result["acc_magnitude_range"] = float(np.ptp(magnitude))
-
-    for i, axis in enumerate(axes):
-        result[f"acc_{axis}_std"] = float(np.std(xyz[:, i]))
-        result[f"acc_{axis}_range"] = float(np.ptp(xyz[:, i]))
-
-    return result
-
-
-def event_timeline(
-    events: list[dict],
-    session_start: float,
-    timeline: list[dict],
-):
-    for event in events:
-        kind = str(event.get("kind", "unknown"))
-
-        host = event.get("host_monotonic_ns")
-
-        if host is None:
+        values = np.asarray([item[2] for item in features], dtype=float)
+        if len(values) < 5:
+            thresholds[ch] = None
             continue
 
-        t = float(host) / 1e9 - session_start
+        median = float(np.median(values))
+        mad = float(1.4826 * np.median(np.abs(values - median)))
+        threshold = median + float(cfg["muscle_mad_multiplier"]) * max(mad, 1e-12)
 
-        add_timeline(
-            timeline,
-            t,
-            t + 0.001,
-            f"connection_{kind}",
-            details=json.dumps(event, ensure_ascii=False),
-        )
+        active = np.zeros(len(x), dtype=bool)
+        for a, b, value, _sid in features:
+            if value > threshold:
+                active[a:b] = True
 
+        for sid in np.unique(segids):
+            if sid < 0:
+                continue
+            ix = np.flatnonzero(segids == sid)
+            for a, b in contiguous_runs(active[ix]):
+                run_indices = ix[a:b]
+                start_idx = int(run_indices[0])
+                end_idx = int(run_indices[-1])
+                duration = float(t[end_idx] - t[start_idx] + 1.0 / fs)
+                if duration < float(cfg["muscle_min_duration_s"]):
+                    continue
 
-def add_stream_gaps(
-    df: pd.DataFrame,
-    stream: str,
-    timeline: list[dict],
-):
-    if len(df) < 2:
-        return
+                # Magnitude is the maximum feature value overlapping this event,
+                # not the maximum over the whole session.
+                event_values = [
+                    value for fa, fb, value, feature_sid in features
+                    if feature_sid == sid and fa <= end_idx and fb > start_idx
+                ]
+                if not event_values:
+                    continue
 
-    t = df["time_s"].to_numpy(dtype=float)
-    gaps = np.where(np.diff(t) > DEFAULTS["host_gap_seconds"])[0]
+                events.append({
+                    "start_s": float(t[start_idx]),
+                    "end_s": float(t[end_idx]),
+                    "type": "muscle_burst",
+                    "channel": ch,
+                    "segment": int(sid),
+                    "size": float(max(event_values)),
+                    "confidence": 0.8,
+                    "threshold_uv2": float(threshold),
+                })
 
-    for i in gaps:
-        add_timeline(
-            timeline,
-            t[i],
-            t[i + 1],
-            "stream_gap",
-            stream,
-            size=float(t[i + 1] - t[i]),
-            details="Gap between adjacent device-clock segments",
-        )
-
-
-def make_windows(
-    eeg: pd.DataFrame,
-    ppg: pd.DataFrame,
-    acc: pd.DataFrame,
-    quality: dict,
-    blinks: list[dict],
-    start: float,
-    end: float,
-    window: float,
-    step: float,
-) -> pd.DataFrame:
-    rows = []
-
-    t = start
-
-    while t + window <= end:
-        row = {
-            "start_s": t,
-            "end_s": t + window,
-            "center_s": t + window / 2,
+        thresholds[ch] = {
+            "baseline_median_uv2": median,
+            "baseline_mad_uv2": mad,
+            "threshold_uv2": float(threshold),
+            "windows": int(len(values)),
         }
 
-        for channel in ("ch1_uv", "ch2_uv"):
-            if channel in quality and not eeg.empty:
-                row.update(
-                    eeg_window_features(
-                        eeg,
-                        channel,
-                        quality[channel],
-                        t,
-                        t + window,
+    return events, thresholds
+
+
+def eye_windows(eeg: pd.DataFrame, flags: dict, blinks: list, fs: float, cfg: dict):
+    n = max(2, int(round(float(cfg["window_s"]) * fs)))
+    step = max(1, int(round(float(cfg["step_s"]) * fs)))
+    t = eeg.session_s.to_numpy(dtype=float)
+    segids = eeg.segment_id.to_numpy(dtype=int)
+    blink_times = np.asarray([event["start_s"] for event in blinks], dtype=float)
+    signals = {
+        ch: pd.to_numeric(eeg[f"{ch}_uv"], errors="coerce").to_numpy(dtype=float)
+        for ch in CHANNELS
+    }
+    rows = []
+
+    for sid in np.unique(segids):
+        if sid < 0:
+            continue
+        ix = np.flatnonzero(segids == sid)
+        for offset in range(0, len(ix) - n + 1, step):
+            indices = ix[offset:offset + n]
+            a, b = int(indices[0]), int(indices[-1] + 1)
+            start = float(t[a])
+            end = float(t[b - 1])
+            center = (start + end) / 2.0
+            row = {
+                "segment": int(sid),
+                "start_s": start,
+                "end_s": end,
+                "center_s": center,
+            }
+
+            for ch in CHANNELS:
+                signal = signals[ch][a:b]
+                bad = flags[ch]["combined"][a:b]
+                usable = (
+                    len(signal) == n
+                    and not bad.any()
+                    and np.isfinite(signal).all()
+                )
+                row[f"{ch}_usable"] = bool(usable)
+
+                if not usable:
+                    row[f"{ch}_state"] = "unknown"
+                    row[f"{ch}_alpha_power_uv2"] = np.nan
+                    row[f"{ch}_relative_alpha"] = np.nan
+                    row[f"{ch}_alpha_excess_db"] = np.nan
+                    row[f"{ch}_blink_rate_per_min"] = np.nan
+                    row[f"{ch}_evidence"] = "quality flagged"
+                    continue
+
+                freq, psd = welch(
+                    signal - np.mean(signal),
+                    fs=fs,
+                    nperseg=min(512, len(signal)),
+                    noverlap=min(256, len(signal) // 2),
+                )
+                alpha = bandpower(
+                    freq, psd,
+                    float(cfg["alpha_low_hz"]),
+                    float(cfg["alpha_high_hz"]),
+                )
+                total = bandpower(freq, psd, 1.0, 40.0)
+                relative = alpha / total if np.isfinite(alpha) and total > 0 else np.nan
+
+                fit_mask = (
+                    (((freq >= 2) & (freq <= 7)) | ((freq >= 14) & (freq <= 30)))
+                    & (psd > 0)
+                )
+                excess = np.nan
+                if np.count_nonzero(fit_mask) >= 5:
+                    slope, intercept = np.polyfit(
+                        np.log10(freq[fit_mask]),
+                        10.0 * np.log10(psd[fit_mask]),
+                        1,
                     )
+                    alpha_mask = (
+                        (freq >= float(cfg["alpha_low_hz"]))
+                        & (freq < float(cfg["alpha_high_hz"]))
+                        & (psd > 0)
+                    )
+                    if alpha_mask.any():
+                        excess = float(np.mean(
+                            10.0 * np.log10(psd[alpha_mask])
+                            - (intercept + slope * np.log10(freq[alpha_mask]))
+                        ))
+
+                blink_rate = float(
+                    np.sum((blink_times >= start) & (blink_times <= end))
+                    / max(end - start, 1e-6) * 60.0
                 )
 
-        row.update(
-            ppg_window_features(ppg, t, t + window)
-        )
+                if (
+                    np.isfinite(excess)
+                    and np.isfinite(relative)
+                    and excess >= float(cfg["eye_closed_excess_db"])
+                    and relative >= float(cfg["eye_relative_alpha_threshold"])
+                ):
+                    state = "closed"
+                elif (
+                    np.isfinite(excess)
+                    and np.isfinite(relative)
+                    and excess <= float(cfg["eye_open_excess_db"])
+                    and relative < float(cfg["eye_relative_alpha_threshold"])
+                ):
+                    state = "open"
+                else:
+                    state = "unknown"
 
-        row.update(
-            acc_window_features(acc, t, t + window)
-        )
+                row.update({
+                    f"{ch}_state": state,
+                    f"{ch}_alpha_power_uv2": alpha,
+                    f"{ch}_relative_alpha": relative,
+                    f"{ch}_alpha_excess_db": excess,
+                    f"{ch}_blink_rate_per_min": blink_rate,
+                    f"{ch}_evidence": (
+                        f"alpha_excess={excess:.2f}dB; "
+                        f"relative_alpha={relative:.3f}; "
+                        f"blink_rate={blink_rate:.1f}/min"
+                    ),
+                })
 
-        in_window = [
-            b for b in blinks
-            if t <= b["time_s"] < t + window
-        ]
-
-        row["bilateral_blink_count"] = len(in_window)
-        row["bilateral_blinks_per_min"] = (
-            len(in_window) * 60 / window
-        )
-
-        rows.append(row)
-        t += step
+            states = [row[f"{ch}_state"] for ch in CHANNELS]
+            row["state"] = (
+                states[0]
+                if states[0] == states[1] and states[0] != "unknown"
+                else "unknown"
+            )
+            rows.append(row)
 
     return pd.DataFrame(rows)
 
 
-def summarize(
-    windows: pd.DataFrame,
-    segments: list[dict],
-    timeline: list[dict],
-    streams: dict,
-) -> dict:
-    report = {
-        "session": {},
-        "streams": {},
-        "segments": segments,
-        "timeline_event_counts": {},
-        "features": {},
-        "limitations": [
-            "This analyzer extracts signal features, not emotions.",
-            "Two frontal EEG channels do not establish meditation depth.",
-            "High alpha is not proof of relaxation or eyes-closed state.",
-            "PPG-derived HRV is sensitive to motion and signal quality.",
-            "No activity labels are inferred from the planned protocol.",
-        ],
+def usable_time(eeg: pd.DataFrame, flags: dict, fs: float):
+    t = eeg.session_s.to_numpy(dtype=float)
+    segids = eeg.segment_id.to_numpy(dtype=int)
+    dt = np.zeros(len(t), dtype=float)
+    valid_clock = (segids >= 0) & np.isfinite(t)
+
+    for sid in np.unique(segids[valid_clock]):
+        ix = np.flatnonzero(segids == sid)
+        ix = ix[np.argsort(t[ix], kind="stable")]
+        if len(ix) == 1:
+            dt[ix[0]] = 1.0 / fs
+            continue
+        if len(ix) < 2:
+            continue
+        local = np.diff(t[ix])
+        dt[ix[:-1]] = np.clip(local, 0.0, 1.05 / fs)
+        dt[ix[-1]] = 1.0 / fs
+
+    valid_times = t[valid_clock]
+    observed_span = (
+        float(np.max(valid_times) - np.min(valid_times) + 1.0 / fs)
+        if valid_times.size else 0.0
+    )
+    result = {}
+
+    for ch in CHANNELS:
+        good = ~flags[ch]["combined"] & valid_clock
+        seconds = float(np.sum(dt[good]))
+        result[ch] = {
+            "usable_seconds": seconds,
+            "total_seconds": observed_span,
+            "usable_percent": min(100.0, 100.0 * seconds / observed_span)
+            if observed_span > 0 else 0.0,
+            "usable_samples": int(good.sum()),
+            "total_samples": int(len(good)),
+        }
+
+    both = (
+        ~flags["ch1"]["combined"]
+        & ~flags["ch2"]["combined"]
+        & valid_clock
+    )
+    seconds = float(np.sum(dt[both]))
+    result["both"] = {
+        "usable_seconds": seconds,
+        "total_seconds": observed_span,
+        "usable_percent": min(100.0, 100.0 * seconds / observed_span)
+        if observed_span > 0 else 0.0,
+        "usable_samples": int(both.sum()),
+        "total_samples": int(len(both)),
     }
 
-    all_times = []
+    return result, observed_span
 
-    for name, df in streams.items():
-        if not df.empty:
-            all_times.extend([
-                float(df["time_s"].min()),
-                float(df["time_s"].max()),
-            ])
 
-    if all_times:
-        report["session"] = {
-            "start_s": min(all_times),
-            "end_s": max(all_times),
-            "observed_span_s": max(all_times) - min(all_times),
-            "observed_span_minutes": (
-                max(all_times) - min(all_times)
-            ) / 60,
+def validate_labels(windows: pd.DataFrame, labels_path: Path | None):
+    if labels_path is None:
+        return windows.copy(), {
+            "available": False,
+            "reason": "No labels file supplied",
         }
 
-    for name, df in streams.items():
-        report["streams"][name] = {
-            "samples": int(len(df)),
-            "segments": int(
-                df["segment_id"].nunique()
-            ) if not df.empty else 0,
+    labels = pd.read_csv(labels_path)
+    required = {"start_s", "end_s", "label", "kind"}
+    if not required.issubset(labels.columns):
+        raise ValueError("labels.csv requires start_s,end_s,label,kind")
+
+    state_labels = labels[
+        labels.kind.astype(str).str.lower().isin(["state", "eye_state", "eyes", "class"])
+    ].copy()
+    state_labels["start_s"] = pd.to_numeric(state_labels["start_s"], errors="coerce")
+    state_labels["end_s"] = pd.to_numeric(state_labels["end_s"], errors="coerce")
+    state_labels = state_labels.dropna(subset=["start_s", "end_s", "label"])
+
+    true = []
+    for row in windows.itertuples():
+        matches = state_labels[
+            (state_labels.start_s <= row.center_s)
+            & (state_labels.end_s >= row.center_s)
+        ]
+        true.append(str(matches.iloc[-1].label).strip().lower() if len(matches) else None)
+
+    result_windows = windows.copy()
+    result_windows["true_label"] = true
+    valid = result_windows[result_windows.true_label.notna()].copy()
+
+    if valid.empty:
+        return result_windows, {
+            "available": True,
+            "n_labeled_windows": 0,
+            "accuracy": None,
+            "majority_baseline_accuracy": None,
+            "confusion_matrix": {},
         }
 
-    for event in timeline:
-        kind = event["type"]
-        report["timeline_event_counts"][kind] = (
-            report["timeline_event_counts"].get(kind, 0) + 1
-        )
-
-    if not windows.empty:
-        numeric = windows.select_dtypes(include=[np.number])
-
-        report["features"] = {
-            col: {
-                "n": int(numeric[col].count()),
-                "mean": (
-                    float(numeric[col].mean())
-                    if numeric[col].count() else None
-                ),
-                "std": (
-                    float(numeric[col].std())
-                    if numeric[col].count() > 1 else None
-                ),
-                "median": (
-                    float(numeric[col].median())
-                    if numeric[col].count() else None
-                ),
-            }
-            for col in numeric.columns
+    y = valid.true_label.to_numpy(dtype=str)
+    pred = valid.state.astype(str).str.lower().to_numpy()
+    accuracy = float(np.mean(y == pred))
+    majority = float(pd.Series(y).value_counts().max() / len(y))
+    classes = sorted(set(y) | set(pred))
+    matrix = {
+        actual: {
+            predicted: int(np.sum((y == actual) & (pred == predicted)))
+            for predicted in classes
         }
+        for actual in classes
+    }
 
-    return report
+    return result_windows, {
+        "available": True,
+        "n_labeled_windows": int(len(valid)),
+        "accuracy": accuracy,
+        "majority_baseline_accuracy": majority,
+        "confusion_matrix": matrix,
+    }
 
 
-def make_overview(
-    eeg: pd.DataFrame,
-    ppg: pd.DataFrame,
-    acc: pd.DataFrame,
-    windows: pd.DataFrame,
-    timeline: list[dict],
-    output: Path,
-):
+def make_plot(eeg, flags, windows, acc, timeline, output: Path):
     fig, axes = plt.subplots(
-        5, 1,
-        figsize=(16, 13),
-        sharex=True,
+        4, 1, figsize=(15, 11), sharex=True, constrained_layout=True
     )
+    t = eeg.session_s.to_numpy(dtype=float)
+    segids = eeg.segment_id.to_numpy(dtype=int)
 
-    for channel in ("ch1_uv", "ch2_uv"):
-        if channel in eeg.columns:
-            axes[0].plot(
-                eeg["time_s"],
-                eeg[channel],
-                linewidth=0.35,
-                label=channel,
-            )
+    # Plot one line per segment. A reconnect or packet gap must not be drawn as
+    # an uninterrupted signal between the last and first samples.
+    for ch, ax in zip(CHANNELS, axes[:2]):
+        signal = pd.to_numeric(eeg[f"{ch}_uv"], errors="coerce").to_numpy(dtype=float)
+        for sid in np.unique(segids):
+            if sid < 0:
+                continue
+            ix = np.flatnonzero(segids == sid)
+            ax.plot(t[ix], signal[ix], linewidth=0.4)
+            bad_ix = ix[flags[ch]["combined"][ix]]
+            if len(bad_ix):
+                ax.scatter(t[bad_ix], signal[bad_ix], s=1, alpha=0.25)
+        ax.set_ylabel(f"{ch} (uV)")
+        ax.grid(alpha=0.2)
 
-    axes[0].set_ylabel("EEG (uV)")
-    axes[0].legend(loc="upper right")
-
-    if not ppg.empty and "ir_raw" in ppg.columns:
-        axes[1].plot(
-            ppg["time_s"],
-            ppg["ir_raw"],
-            linewidth=0.4,
-        )
-
-    axes[1].set_ylabel("PPG IR")
-
-    if not acc.empty:
-        magnitude = np.linalg.norm(
-            acc[["x_raw", "y_raw", "z_raw"]].to_numpy(
-                dtype=float
-            ),
-            axis=1,
+    if len(windows):
+        axes[2].plot(
+            windows.center_s,
+            windows.ch1_alpha_excess_db,
+            label="CH1 alpha excess",
         )
         axes[2].plot(
-            acc["time_s"],
-            magnitude,
-            linewidth=0.5,
+            windows.center_s,
+            windows.ch2_alpha_excess_db,
+            label="CH2 alpha excess",
         )
+        axes[2].legend()
 
-    axes[2].set_ylabel("ACC magnitude")
-
-    if not windows.empty:
-        for channel in ("ch1_uv", "ch2_uv"):
-            col = f"{channel}_alpha_relative"
-            if col in windows.columns:
+    if not acc.empty:
+        acc_t = acc.session_s.to_numpy(dtype=float)
+        acc_seg = acc.segment_id.to_numpy(dtype=int)
+        for sid in np.unique(acc_seg):
+            if sid < 0:
+                continue
+            ix = np.flatnonzero(acc_seg == sid)
+            for axis, label in (("x_raw", "X"), ("y_raw", "Y"), ("z_raw", "Z")):
                 axes[3].plot(
-                    windows["center_s"],
-                    windows[col],
-                    label=channel,
+                    acc_t[ix],
+                    pd.to_numeric(acc[axis], errors="coerce").to_numpy(dtype=float)[ix],
+                    label=label if sid == np.unique(acc_seg[acc_seg >= 0])[0] else None,
+                    linewidth=0.5,
                 )
+        axes[3].legend()
 
-        axes[3].legend(loc="upper right")
-
-    axes[3].set_ylabel("Relative alpha")
-
-    if not windows.empty:
-        for col in (
-            "ppg_hr_bpm",
-            "ppg_rmssd_ms",
-            "bilateral_blinks_per_min",
-        ):
-            if col in windows.columns:
-                axes[4].plot(
-                    windows["center_s"],
-                    windows[col],
-                    label=col,
-                )
-
-        axes[4].legend(loc="upper right")
-
-    axes[4].set_ylabel("PPG / blink features")
-    axes[4].set_xlabel("Session time (seconds)")
-
-    for event in timeline:
-        if event["type"] in (
-            "eeg_saturation",
-            "eeg_flat",
-            "eeg_step_glitch",
-            "eeg_settling",
-        ):
-            axes[0].axvspan(
-                event["start_s"],
-                event["end_s"],
-                alpha=0.12,
-            )
-
-    fig.suptitle("LinkBand session overview")
-    fig.tight_layout()
-    fig.savefig(output, dpi=150)
+    axes[2].set_ylabel("Alpha excess (dB)")
+    axes[3].set_ylabel("ACC raw")
+    axes[3].set_xlabel("Session time (s)")
+    for ax in axes:
+        ax.grid(alpha=0.2)
+    fig.suptitle("Link Band session overview")
+    fig.savefig(output, dpi=140)
     plt.close(fig)
 
 
 def main():
-    parser = argparse.ArgumentParser()
-
-    parser.add_argument("session", type=Path)
-    parser.add_argument("--output", type=Path, default=None)
-    parser.add_argument("--window", type=float, default=4.0)
-    parser.add_argument("--step", type=float, default=1.0)
-
+    parser = argparse.ArgumentParser(
+        description="Link Band packet-clock-aware session analyzer"
+    )
+    parser.add_argument("session_dir", type=Path)
+    parser.add_argument("--out", type=Path)
+    parser.add_argument("--labels", type=Path)
+    parser.add_argument("--config", type=Path)
     args = parser.parse_args()
 
-    session_dir = args.session
-    output = args.output or session_dir / "analysis"
+    cfg = DEFAULTS.copy()
+    if args.config:
+        config_values = json.loads(args.config.read_text(encoding="utf-8"))
+        if not isinstance(config_values, dict):
+            raise ValueError("Configuration JSON must contain an object")
+        unknown = set(config_values) - set(DEFAULTS)
+        if unknown:
+            warnings.warn(f"Ignoring unknown configuration keys: {sorted(unknown)}")
+        cfg.update({key: value for key, value in config_values.items() if key in DEFAULTS})
 
+    root = args.session_dir
+    if not root.is_dir():
+        raise NotADirectoryError(root)
+    output = args.out or root / "analysis"
     output.mkdir(parents=True, exist_ok=True)
 
-    print(f"Loading session: {session_dir}")
-
-    events = read_events(session_dir / "events.jsonl")
-    session_metadata = load_session(session_dir)
-
-    streams_raw = {
-        "eeg": load_stream(session_dir, "eeg"),
-        "ppg": load_stream(session_dir, "ppg"),
-        "acc": load_stream(session_dir, "acc"),
-    }
-
-    session_start = session_start_monotonic(
-        events,
-        streams_raw,
-    )
+    meta, raw, source_events = load_session(root)
+    start_ns = meta.get("start_monotonic_ns")
+    if not start_ns:
+        start_event = next(
+            (event for event in source_events if event.get("kind") == "session_start"),
+            None,
+        )
+        if start_event:
+            start_ns = start_event.get("host_monotonic_ns")
+    if start_ns is None:
+        raise ValueError("Cannot determine session monotonic start")
+    start_ns = int(start_ns)
 
     streams = {}
-    segments = []
-
-    for name, df in streams_raw.items():
-        processed, info = segment_stream(
-            df,
+    all_segments = []
+    all_gaps = []
+    for name, frame in raw.items():
+        streams[name], segments, gaps = reconstruct_clock(
+            frame,
             name,
-            session_start,
+            start_ns,
+            float(cfg["max_host_gap_s"]),
         )
-
-        streams[name] = processed
-        segments.extend(info)
+        all_segments.extend(segments)
+        all_gaps.extend(gaps)
 
     eeg = streams["eeg"]
     ppg = streams["ppg"]
     acc = streams["acc"]
 
-    timeline = []
+    fs = measured_rate(eeg)
+    if not np.isfinite(fs) or fs <= 0:
+        raise ValueError("Could not estimate EEG sample rate")
 
-    event_timeline(
-        events,
-        session_start,
-        timeline,
-    )
+    flags, quality_events = quality_layer(eeg, cfg, fs)
+    blinks = blink_detector(eeg, flags, fs, cfg)
+    movements, acc_rate = acc_detector(acc, cfg)
+    muscles, muscle_thresholds = muscle_detector(eeg, flags, fs, cfg)
+    windows = eye_windows(eeg, flags, blinks, fs, cfg)
+    windows, validation = validate_labels(windows, args.labels)
+    usable, observed_span = usable_time(eeg, flags, fs)
 
-    for name, df in streams.items():
-        add_stream_gaps(df, name, timeline)
+    timeline = quality_events + blinks + movements + muscles + all_gaps
+    timeline.sort(key=lambda event: event.get("start_s", float("inf")))
+    pd.DataFrame(timeline).to_csv(output / "timeline.csv", index=False)
+    windows.to_csv(output / "windows.csv", index=False)
 
-    quality = {}
-
-    if eeg.empty:
-        raise RuntimeError("No usable EEG segments found")
-
-    # Process each segment independently so filters do not cross gaps.
-    for channel, raw_channel in (
-        ("ch1_uv", "ch1_raw"),
-        ("ch2_uv", "ch2_raw"),
-    ):
-        if channel not in eeg.columns:
-            continue
-
-        usable = np.zeros(len(eeg), dtype=bool)
-
-        for segment_id in eeg["segment_id"].unique():
-            indices = np.where(
-                eeg["segment_id"].to_numpy() == segment_id
-            )[0]
-
-            part = eeg.iloc[indices]
-            t = part["time_s"].to_numpy(dtype=float)
-
-            fs = 1 / float(np.median(np.diff(t)))
-
-            local_usable = calculate_quality(
-                part,
-                channel,
-                raw_channel,
-                fs,
-                timeline,
-            )
-
-            usable[indices] = local_usable
-
-        quality[channel] = usable
-
-    # Blink detection per segment and per channel.
-    blink_candidates = []
-
-    for segment_id in eeg["segment_id"].unique():
-        indices = np.where(
-            eeg["segment_id"].to_numpy() == segment_id
-        )[0]
-
-        part = eeg.iloc[indices]
-
-        if len(part) < 100:
-            continue
-
-        fs = 1 / float(
-            np.median(
-                np.diff(part["time_s"].to_numpy(dtype=float))
-            )
-        )
-
-        for channel in ("ch1_uv", "ch2_uv"):
-            if channel not in quality:
-                continue
-
-            candidates = extract_blinks(
-                part,
-                channel,
-                fs,
-                quality[channel][indices],
-                timeline,
-            )
-
-            blink_candidates.extend(candidates)
-
-    bilateral_blinks = pair_blinks(
-        blink_candidates,
-        timeline,
-    )
-
-    # Determine actual observed time range from all streams.
-    observed = []
-
-    for df in streams.values():
-        if not df.empty:
-            observed.extend([
-                float(df["time_s"].min()),
-                float(df["time_s"].max()),
-            ])
-
-    start_s = min(observed)
-    end_s = max(observed)
-
-    windows = make_windows(
-        eeg,
-        ppg,
-        acc,
-        quality,
-        bilateral_blinks,
-        start_s,
-        end_s,
-        args.window,
-        args.step,
-    )
-
-    # Per-channel usable-time statistics.
-    quality_summary = {}
-
-    for channel, usable in quality.items():
-        usable_seconds = 0.0
-
-        for segment_id in eeg["segment_id"].unique():
-            indices = np.where(
-                eeg["segment_id"].to_numpy() == segment_id
-            )[0]
-
-            if len(indices) < 2:
-                continue
-
-            t = eeg["time_s"].to_numpy(dtype=float)[indices]
-            dt = np.diff(t)
-
-            # Attribute each sample interval to its left sample.
-            usable_seconds += float(
-                np.sum(dt * usable[indices[:-1]])
-            )
-
-        quality_summary[channel] = {
-            "usable_seconds": usable_seconds,
-            "usable_percent_of_observed_span": (
-                100 * usable_seconds / (end_s - start_s)
-                if end_s > start_s else None
-            ),
-            "usable_samples": int(np.sum(usable)),
-            "total_samples": int(len(usable)),
-        }
-
-    if all(x in quality for x in ("ch1_uv", "ch2_uv")):
-        both = quality["ch1_uv"] & quality["ch2_uv"]
-        quality_summary["both_channels"] = {
-            "usable_samples": int(np.sum(both)),
-            "total_samples": int(len(both)),
-            "usable_percent_of_samples": (
-                100 * np.mean(both) if len(both) else None
-            ),
-        }
-
-    report = summarize(
-        windows,
-        segments,
-        timeline,
-        streams,
-    )
-
-    report["metadata"] = session_metadata
-    report["quality"] = quality_summary
-    report["blink_summary"] = {
-        "ch1_candidates": sum(
-            x["channel"] == "ch1_uv"
-            for x in blink_candidates
-        ),
-        "ch2_candidates": sum(
-            x["channel"] == "ch2_uv"
-            for x in blink_candidates
-        ),
-        "bilateral_pairs": len(bilateral_blinks),
+    rates = {
+        "eeg_hz": float(fs),
+        "ppg_hz": float(measured_rate(ppg)),
+        "acc_hz": float(acc_rate),
     }
 
-    # Sort timeline.
-    timeline.sort(
-        key=lambda x: (
-            x["start_s"],
-            x["type"],
-        )
-    )
-
-    timeline_df = pd.DataFrame(timeline)
-
-    windows.to_csv(
-        output / "windows.csv",
-        index=False,
-    )
-
-    timeline_df.to_csv(
-        output / "timeline.csv",
-        index=False,
-    )
-
-    pd.DataFrame(segments).to_csv(
-        output / "segments.csv",
-        index=False,
-    )
+    report = {
+        "session_name": meta.get("session_name", root.name),
+        "observed_session_span_s": observed_span,
+        "sampling": rates,
+        "sample_counts": {name: int(len(frame)) for name, frame in streams.items()},
+        "clock": {
+            "device_clock_hz": CLOCK_HZ,
+            "timebase": "packet dev_ts_raw + pos_in_packet / estimated_rate",
+            "sample_index_used_for_time": False,
+            "segments": all_segments,
+            "gaps": all_gaps,
+        },
+        "quality": {
+            "usable_time": usable,
+            "quality_event_count": len(quality_events),
+            "flagged_samples": {
+                ch: {key: int(mask.sum()) for key, mask in flags[ch].items()}
+                for ch in CHANNELS
+            },
+        },
+        "detectors": {
+            "blink_count": len(blinks),
+            "acc_event_count": len(movements),
+            "muscle_burst_count": len(muscles),
+            "muscle_thresholds": muscle_thresholds,
+        },
+        "validation": validation,
+        "configuration": cfg,
+        "limitations": [
+            "Eye-state outputs are threshold-based signal estimates.",
+            "Unknown is returned when quality fails or channel evidence disagrees.",
+            "Detected events are signal candidates, not confirmed physical actions.",
+            "PPG is time-aligned but no heart-rate/HRV detector is implemented.",
+            "ACC events do not by themselves prove band removal or replacement.",
+        ],
+    }
 
     (output / "report.json").write_text(
-        json.dumps(report, indent=2, allow_nan=False)
+        json.dumps(json_safe(report), indent=2, allow_nan=False) + "\n",
+        encoding="utf-8",
     )
 
-    # Human-readable report.
+    make_plot(eeg, flags, windows, acc, timeline, output / "overview.png")
+
+    ppg_rate_text = f"{rates['ppg_hz']:.2f}" if np.isfinite(rates["ppg_hz"]) else "n/a"
+    acc_rate_text = f"{rates['acc_hz']:.2f}" if np.isfinite(rates["acc_hz"]) else "n/a"
     lines = [
-        "# LinkBand analysis report",
+        f"# Link Band report: {report['session_name']}",
         "",
-        f"- Observed session span: "
-        f"{report['session'].get('observed_span_s', 0):.2f} seconds",
-        f"- Observed session span: "
-        f"{report['session'].get('observed_span_minutes', 0):.2f} minutes",
-        f"- EEG samples: {len(eeg)}",
-        f"- PPG samples: {len(ppg)}",
-        f"- ACC samples: {len(acc)}",
-        f"- EEG segments: "
-        f"{eeg['segment_id'].nunique() if not eeg.empty else 0}",
-        f"- PPG segments: "
-        f"{ppg['segment_id'].nunique() if not ppg.empty else 0}",
-        f"- ACC segments: "
-        f"{acc['segment_id'].nunique() if not acc.empty else 0}",
+        f"- Observed span: {observed_span:.2f} seconds",
+        f"- EEG: {len(eeg)} samples at {fs:.2f} Hz",
+        f"- PPG: {len(ppg)} samples at {ppg_rate_text} Hz",
+        f"- ACC: {len(acc)} samples at {acc_rate_text} Hz",
         "",
-        "## EEG usable time",
-        "",
+        "## Usable EEG time",
     ]
 
-    for channel, values in quality_summary.items():
-        lines.append(f"### {channel}")
-        for key, value in values.items():
-            lines.append(f"- {key}: {value}")
+    for ch, values in usable.items():
+        lines.append(
+            f"- {ch}: {values['usable_seconds']:.2f}s / "
+            f"{values['total_seconds']:.2f}s "
+            f"({values['usable_percent']:.1f}%), "
+            f"n={values['usable_samples']}/{values['total_samples']}"
+        )
 
     lines += [
         "",
-        "## Blink candidates",
+        "## Detectors",
+        f"- Bilateral blink candidates: n={len(blinks)}",
+        f"- ACC movement intervals: n={len(movements)}",
+        f"- Muscle bursts: n={len(muscles)}",
         "",
-        f"- Channel 1: {report['blink_summary']['ch1_candidates']}",
-        f"- Channel 2: {report['blink_summary']['ch2_candidates']}",
-        f"- Bilateral pairs: {report['blink_summary']['bilateral_pairs']}",
-        "",
-        "## Timeline event counts",
-        "",
+        "## Validation",
     ]
+    if validation.get("available"):
+        lines.append(f"- Labeled windows: n={validation.get('n_labeled_windows', 0)}")
+        lines.append(f"- Accuracy: {validation.get('accuracy')}")
+        lines.append(f"- Majority baseline: {validation.get('majority_baseline_accuracy')}")
+        lines.append(f"- Confusion matrix: {validation.get('confusion_matrix')}")
+    else:
+        lines.append("Unavailable: no usable labels supplied.")
 
-    for kind, count in sorted(
-        report["timeline_event_counts"].items()
-    ):
-        lines.append(f"- {kind}: {count}")
+    lines += ["", "## Interpretation limitations"]
+    lines.extend(f"- {item}" for item in report["limitations"])
+    (output / "report.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
-    lines += [
-        "",
-        "## Interpretation limits",
-        "",
-    ]
-
-    for item in report["limitations"]:
-        lines.append(f"- {item}")
-
-    (output / "report.md").write_text(
-        "\n".join(lines)
+    print(f"Session: {report['session_name']}")
+    print(f"Observed span: {observed_span:.2f}s")
+    print(f"EEG: n={len(eeg)}, {rates['eeg_hz']:.2f} Hz")
+    print(f"PPG: n={len(ppg)}, {ppg_rate_text} Hz")
+    print(f"ACC: n={len(acc)}, {acc_rate_text} Hz")
+    print(
+        "Both EEG channels usable: "
+        f"{usable['both']['usable_seconds']:.2f}s "
+        f"({usable['both']['usable_percent']:.1f}%)"
     )
-
-    make_overview(
-        eeg,
-        ppg,
-        acc,
-        windows,
-        timeline,
-        output / "overview.png",
+    print(
+        f"Blinks: {len(blinks)} | ACC events: {len(movements)} | "
+        f"Muscle bursts: {len(muscles)}"
     )
-
-    print("\nAnalysis complete")
     print(f"Output directory: {output}")
-    print(f"Observed span: {end_s - start_s:.2f} seconds")
-    print(f"EEG samples: {len(eeg)}")
-    print(f"PPG samples: {len(ppg)}")
-    print(f"ACC samples: {len(acc)}")
-    print(f"Bilateral blink candidates: {len(bilateral_blinks)}")
-    print(f"Timeline events: {len(timeline)}")
-    print(f"Feature windows: {len(windows)}")
 
 
 if __name__ == "__main__":
