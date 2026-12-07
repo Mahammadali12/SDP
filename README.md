@@ -1,5 +1,8 @@
 # linkband_capture
 
+> **Live dashboard (seminar demo):** `python -m linkband_app`, then open http://127.0.0.1:8000.
+> Live band, mock band, or replay of a recorded session. See [linkband_app/README.md](linkband_app/README.md).
+
 Minimal, append-only raw capture for the Looxid Link Band 2.0 (EEG / PPG / ACC),
 built to replace the vendor dashboard for thesis data collection.
 
