@@ -1,4 +1,28 @@
+# local tools / data kept out of the repo
 link_band_sdk/
-.venv-lb/
-__pycache__/
 dump/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# virtual environments (venv, uv, conda)
+.venv*/
+venv/
+env/
+
+# IDE / editor
+.vscode/
+.idea/
+*.swp
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Dashboard recordings: uncomment to keep test recordings out of git
+# recordings/

@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Link Band dashboard</title>
+<style>
+  /* Instrument-panel look: graphite rack, hairline rules, square edges,
+     DIN-style labels, monospaced readouts. Bands follow the spectrum
+     (low = warm, high = cool); each state has one fixed hue. */
+  :root {
+    --bg: #101113; --panel: #17191c; --panel2: #1d2024; --rule: #2a2e33; --rule2: #353a40;
+    --ink: #ece8df; --muted: #8d8a83; --dim: #5c5a55;
+    --signal: #f2a541;
+    --delta: #d4553a; --theta: #e8933a; --alpha: #d8c447; --beta: #63b98c; --gamma: #4f9fd6;
+    --calm: #63b98c; --focus: #4fb8d6; --stress: #ff6a4d; --load: #e3b23c;
+    --rec: #ff4d3d;
+    --label: "Bahnschrift", "DIN Alternate", "Barlow Semi Condensed", "Arial Narrow", sans-serif;
+    --mono: "Cascadia Mono", "JetBrains Mono", "SF Mono", Consolas, ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.45 var(--label); }
+
+  header { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 0 20px; min-height: 58px;
+           background: #0b0c0d; border-bottom: 2px solid var(--signal); position: sticky; top: 0; z-index: 5; }
+  .plate { display: flex; flex-direction: column; margin-right: 22px; line-height: 1.1; }
+  .plate b { font-size: 17px; letter-spacing: .18em; text-transform: uppercase; font-weight: 600; }
+  .plate small { font-size: 10px; letter-spacing: .28em; text-transform: uppercase; color: var(--signal); }
+  select, input, button { font: 13px var(--label); letter-spacing: .03em; padding: 7px 11px; border: 1px solid var(--rule2);
+                          border-radius: 2px; background: var(--panel2); color: var(--ink); }
+  input::placeholder { color: var(--dim); }
+  select:focus, input:focus { outline: none; border-color: var(--signal); }
+  button { cursor: pointer; text-transform: uppercase; letter-spacing: .12em; font-weight: 600; }
+  button:hover { border-color: var(--ink); }
+  .btn-go { background: var(--signal); border-color: var(--signal); color: #111; }
+  .btn-go:hover { border-color: #fff; }
+  .btn-stop { background: transparent; }
+  .btn-rec { background: transparent; color: var(--rec); border-color: var(--rec); }
+  .btn-rec.on { background: var(--rec); color: #111; }
+  .btn-soft { background: transparent; color: var(--ink); }
+  .status { margin-left: auto; display: flex; align-items: center; gap: 12px; font: 12px var(--mono); }
+  .status .txt { text-align: right; }
+  .status .sub { color: var(--muted); }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: #3a3d42; border: 1px solid #000; flex: none; }
+  .dot.on { background: #63d18f; box-shadow: 0 0 8px #63d18f; }
+  .dot.rec { background: var(--rec); box-shadow: 0 0 8px var(--rec); animation: blink 1s steps(2) infinite; }
+  @keyframes blink { 50% { opacity: .25; } }
+
+  main { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 1px; background: var(--rule);
+         border-bottom: 1px solid var(--rule); }
+  @media (max-width: 1100px) { main { grid-template-columns: 1fr; } }
+  section { background: var(--panel); padding: 16px 20px 18px; }
+  .wide { grid-column: 1 / -1; }
+  h2 { font: 600 11px var(--label); text-transform: uppercase; letter-spacing: .22em; color: var(--muted);
+       margin: 0 0 14px; display: flex; gap: 10px; align-items: center; }
+  h2::before { content: ""; width: 14px; height: 2px; background: var(--signal); }
+  h2 .right { margin-left: auto; display: flex; gap: 8px; align-items: center; text-transform: none; letter-spacing: .03em; }
+
+  .tip { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 15px; height: 15px;
+         border: 1px solid var(--rule2); color: var(--muted); font: 600 10px/1 var(--mono); cursor: help; text-transform: none; letter-spacing: 0; flex: none; }
+  .tip:hover { color: var(--signal); border-color: var(--signal); }
+  .tip:hover::after { content: attr(data-tip); position: absolute; top: 20px; left: 50%; transform: translateX(-50%);
+         width: max-content; max-width: 330px; background: #0b0c0d; color: var(--ink); font: 12px/1.5 var(--label); letter-spacing: .01em;
+         border: 1px solid var(--signal); padding: 9px 11px; white-space: pre-line; z-index: 20; }
+  .tip.left:hover::after { left: auto; right: -4px; transform: none; }
+
+  .plot { margin-bottom: 10px; }
+  .plot .lab { font-size: 11px; color: var(--muted); display: flex; gap: 8px; align-items: center; text-transform: uppercase; letter-spacing: .14em; margin-bottom: 3px; }
+  .plot .lab b { font-weight: 600; color: var(--ink); }
+  .plot .lab .tag { width: 8px; height: 8px; }
+  .plot .lab .val { margin-left: auto; font: 12px var(--mono); letter-spacing: 0; text-transform: none; color: var(--ink); }
+  canvas { width: 100%; height: 80px; display: block; background: #0e0f11; border: 1px solid var(--rule); }
+
+  table { width: 100%; border-collapse: collapse; font: 13px var(--mono); }
+  th, td { padding: 9px 6px; text-align: right; border-bottom: 1px solid var(--rule); }
+  th:first-child, td:first-child { text-align: left; }
+  th { font: 600 10px var(--label); text-transform: uppercase; letter-spacing: .16em; color: var(--muted); }
+  .bandname { display: inline-flex; align-items: center; gap: 9px; font: 600 13px var(--label); text-transform: uppercase; letter-spacing: .1em; }
+  .bandname .hz { font: 11px var(--mono); color: var(--dim); text-transform: none; letter-spacing: 0; }
+  .sw { width: 10px; height: 10px; display: inline-block; }
+  .barcell { width: 30%; }
+  .bars { display: flex; flex-direction: column; gap: 2px; }
+  .bars div { height: 6px; min-width: 1px; }
+
+  .u { text-transform: none; letter-spacing: 0; }
+  .bandname { white-space: nowrap; }
+  .cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; background: var(--rule); border: 1px solid var(--rule); }
+  @media (min-width: 1400px) { .cards { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+  .card { background: var(--panel2); padding: 12px 16px 10px; border-left: 4px solid var(--c); }
+  .card .top { display: flex; align-items: flex-start; gap: 8px; }
+  .card .state { white-space: nowrap; }
+  .card .state { font: 600 12px var(--label); color: var(--c); text-transform: uppercase; letter-spacing: .2em; }
+  .card .sub2 { color: var(--muted); font-size: 12px; }
+  .card .top .tip { margin-left: auto; }
+  .card .val { font: 500 34px/1.15 var(--mono); color: var(--ink); margin-top: 6px; letter-spacing: -.02em; }
+  .card .chip { font: 12px var(--mono); color: var(--muted); visibility: hidden; }
+  .card .chip.up, .card .chip.down { color: var(--c); }
+  .card canvas { height: 36px; margin-top: 8px; background: transparent; border: none; border-top: 1px dashed var(--rule2); }
+
+  .progress { width: 150px; height: 6px; background: #0e0f11; border: 1px solid var(--rule2); display: none; }
+  .progress div { height: 100%; width: 0; background: var(--signal); transition: width .4s linear; }
+  .pill { font: 12px var(--mono); color: var(--muted); }
+  .pill.ok { color: var(--calm); }
+
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+  .mk { background: transparent; border-color: var(--rule2); padding-left: 9px; display: inline-flex; align-items: center; gap: 8px; }
+  .mk::before { content: ""; width: 8px; height: 8px; background: var(--m); }
+  .mk:hover { border-color: var(--m); color: var(--m); }
+  .note { font-size: 12px; color: var(--muted); font-weight: 400; }
+  .seg { font: 12px var(--mono); color: var(--rec); }
+  code { font: 12px var(--mono); color: var(--signal); }
+  details summary { cursor: pointer; color: var(--muted); font-size: 12px; letter-spacing: .04em; margin-top: 6px; }
+  details summary:hover { color: var(--ink); }
+  details p, details ol { font-size: 12px; color: var(--muted); margin: 8px 0 0; max-width: 820px; }
+  label { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .14em; }
+  #cmp td.blk, #cmp td:first-child, #cmp td:nth-child(2) { text-align: left; font-family: var(--label); }
+  #cmp tr.overall td { color: #fff; border-bottom-color: var(--rule2); }
+  #cmp th.st { border-bottom: 2px solid var(--c); color: var(--c); }
+  #cmp th.st .note { color: var(--muted); letter-spacing: .02em; text-transform: none; font-weight: 400; }
+</style>
+</head>
+<body>
+<header>
+  <div class="plate"><b>Link Band</b><small>Biosignal monitor · 2ch EEG / PPG / ACC</small></div>
+  <select id="mode">
+    <option value="replay">Replay session</option>
+    <option value="live">Live band</option>
+    <option value="mock">Mock band</option>
+  </select>
+  <select id="session"></select>
+  <select id="speed" title="replay speed"><option value="1">1x</option><option value="2">2x</option><option value="5">5x</option></select>
+  <input id="device" placeholder="LXB-... or address" size="18" style="display:none">
+  <button class="btn-go" id="startBtn">Start</button>
+  <button class="btn-stop" id="stopBtn">Stop</button>
+  <div class="status"><div class="txt"><div id="statusText">idle</div><div class="sub" id="rateText"></div></div><span class="dot" id="dot"></span></div>
+</header>
+
+<main>
+  <section>
+    <h2>Live signals <span class="note" id="contact" style="text-transform:none"></span></h2>
+    <div class="plot"><div class="lab"><span class="tag" style="background:#e8933a"></span><b>EEG L</b> Fp1 · <span class="u">µV</span> <span class="tip" data-tip="Channel 1, band-passed 1–40 Hz for display only. Features use the unfiltered window.">i</span><span class="val" id="r1"></span></div><canvas id="eeg1"></canvas></div>
+    <div class="plot"><div class="lab"><span class="tag" style="background:#4fb8d6"></span><b>EEG R</b> Fp2 · <span class="u">µV</span> <span class="tip" data-tip="Channel 2, band-passed 1–40 Hz for display only.">i</span><span class="val" id="r2"></span></div><canvas id="eeg2"></canvas></div>
+    <div class="plot"><div class="lab"><span class="tag" style="background:#ff6a4d"></span><b>PPG</b> infrared <span class="tip" data-tip="Band-passed 0.7–3.5 Hz. Raw units (no documented scale). The pulse value is the dominant frequency of the last 10 s: exploratory, not HRV.">i</span><span class="val" id="pulse"></span></div><canvas id="ppg"></canvas></div>
+    <div class="plot"><div class="lab"><span class="tag" style="background:#8d8a83"></span><b>Motion</b> accelerometer <span class="tip" data-tip="Magnitude of x/y/z minus its median. Raw units.">i</span></div><canvas id="acc"></canvas></div>
+  </section>
+
+  <section>
+    <h2>Band powers <span class="tip" data-tip="Welch PSD on the last analysis window (linear detrend).
+% = share of 1–45 Hz power.
+At the forehead, delta and theta include blinks and eye movement, so they dominate.">i</span>
+      <span class="right"><span class="pill" id="winNote"></span></span></h2>
+    <table id="bands">
+      <thead><tr><th>Band</th><th>Left <span class="u">µV²</span></th><th>Left %</th><th>Right <span class="u">µV²</span></th><th>Right %</th><th class="barcell"></th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </section>
+
+  <section class="wide">
+    <h2>States
+      <span class="tip" data-tip="Published formulas on two forehead channels. Relative, per-person numbers: not validated on our band, not diagnoses. Compare a person with their own baseline. Hover (i) on a card for its formula and source.">i</span>
+      <span class="right">
+        <span class="progress" id="blProg"><div></div></span>
+        <span class="pill" id="baselineState">no baseline</span>
+        <button class="btn-soft" id="bl30">Baseline 30 s</button>
+        <button class="btn-soft" id="bl60">60 s</button>
+        <button id="baselineClr">Clear</button>
+      </span>
+    </h2>
+    <div class="cards" id="cards"></div>
+    <details><summary>Sources</summary><ol id="sources"></ol></details>
+  </section>
+
+  <section>
+    <h2>Record a test <span class="right"><span class="seg" id="segNow" style="display:none"></span></span></h2>
+    <div class="row">
+      <input id="subject" placeholder="Subject" size="14">
+      <input id="recName" placeholder="Name (optional)" size="18">
+      <button class="btn-rec" id="recBtn">Record</button>
+    </div>
+    <div class="row" id="markers">
+      <button class="mk" style="--m:#4fb8d6" data-m="eyes open">Eyes open</button>
+      <button class="mk" style="--m:#63b98c" data-m="eyes closed">Eyes closed</button>
+      <button class="mk" style="--m:#e3b23c" data-m="mental arithmetic">Arithmetic</button>
+      <button class="mk" style="--m:#d8c447" data-m="relax breathing">Breathing</button>
+      <input id="customMarker" placeholder="Other marker" size="12"><button id="customBtn">+</button>
+    </div>
+    <details><summary>Suggested protocol and output files</summary>
+      <p>1 min eyes open → 1 min eyes closed → 1 min arithmetic (count back from 1000 by 7) → 1 min breathing. Press the marker at the start of each block.</p>
+      <p>Saved to <code>recordings/&lt;name&gt;/</code>: raw CSVs in the capture tool's format (replayable), <code>features.csv</code> and <code>summary.json</code>.</p>
+    </details>
+  </section>
+
+  <section>
+    <h2>Settings</h2>
+    <div class="row">
+      <label>Analysis window&nbsp;
+        <select id="window"><option value="2">2 s</option><option value="4" selected>4 s</option><option value="8">8 s</option></select>
+      </label>
+    </div>
+    <details><summary>Can we set the sampling rate?</summary><p id="samplingNote"></p></details>
+  </section>
+
+  <section class="wide">
+    <h2>Compare recordings <span class="tip" data-tip="Mean of each index per marked block. Across people, compare the direction of change between blocks (does alpha rise with eyes closed for everyone?), not raw values.">i</span>
+      <span class="right"><button id="refreshCmp">Refresh</button></span></h2>
+    <div style="overflow-x:auto"><table id="cmp"><thead></thead><tbody></tbody></table></div>
+  </section>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let INFO = null;
+const hist = {};
+const fam = (key) => ({ calm: "calm", focus: "focus", stress: "stress", load: "load" })[key.split("_")[0]] || "focus";
+const SHORT = {
+  calm_rel_alpha: "Relative alpha", focus_engagement: "Engagement index",
+  stress_faa: "Alpha asymmetry", stress_beta_alpha: "Beta / alpha",
+  load_theta_alpha: "Theta / alpha", load_frontal_theta: "Frontal theta",
+};
+const TITLE = { calm: "Calm", focus: "Focus", stress: "Stress", load: "Cognitive load" };
+
+async function api(path, body) {
+  const r = await fetch(path, body === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) { alert(j.detail || r.statusText); throw new Error(j.detail); }
+  return j;
+}
+
+function fmt(v) {
+  if (v === null || v === undefined || Number.isNaN(v)) return "–";
+  const a = Math.abs(v);
+  if (a >= 1000) return v.toFixed(0);
+  if (a >= 10) return v.toFixed(1);
+  if (a >= 1) return v.toFixed(2);
+  return v.toFixed(3);
+}
+const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+
+function plot(canvas, data, color, opts = {}) {
+  const dpr = window.devicePixelRatio || 1;
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  if (canvas.width !== w * dpr) { canvas.width = w * dpr; canvas.height = h * dpr; }
+  const ctx = canvas.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  if (!data || data.length < 2) return null;
+  let lo = Infinity, hi = -Infinity;
+  for (const v of data) { if (v < lo) lo = v; if (v > hi) hi = v; }
+  if (opts.symmetric) {
+    const a = data.map(Math.abs).sort((x, y) => x - y);   // robust: one glitch must not flatten the trace
+    const m = Math.max(a[Math.floor(0.98 * (a.length - 1))] * 1.5, 1e-6);
+    lo = -m; hi = m;
+  }
+  if (hi - lo < 1e-9) { hi += 1; lo -= 1; }
+  const pts = data.map((v, i) => [(i / (data.length - 1)) * w, h - 3 - ((Math.min(Math.max(v, lo), hi) - lo) / (hi - lo)) * (h - 6)]);
+  if (!opts.spark) {   // scope graticule: 10 x 4 divisions
+    ctx.strokeStyle = "#1f2226"; ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let i = 1; i < 10; i++) { const x = Math.round(i * w / 10) + .5; ctx.moveTo(x, 0); ctx.lineTo(x, h); }
+    for (let j = 1; j < 4; j++) { const y = Math.round(j * h / 4) + .5; ctx.moveTo(0, y); ctx.lineTo(w, y); }
+    ctx.stroke();
+    ctx.strokeStyle = "#2c3036"; ctx.beginPath(); ctx.moveTo(0, Math.round(h / 2) + .5); ctx.lineTo(w, Math.round(h / 2) + .5); ctx.stroke();
+  }
+  ctx.beginPath(); pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+  ctx.strokeStyle = color; ctx.lineWidth = opts.spark ? 1.5 : 1.2; ctx.lineJoin = "round"; ctx.stroke();
+  return [lo, hi];
+}
+
+function buildCards() {
+  const cards = $("cards"); cards.innerHTML = "";
+  const src = $("sources"); src.innerHTML = "";
+  for (const [key, m] of Object.entries(INFO.indices)) {
+    hist[key] = [];
+    const f = fam(key);
+    const d = document.createElement("div");
+    d.className = "card";
+    d.style.setProperty("--c", css(`--${f}`));
+    const tip = `${m.formula}\n${m.direction}\n\n${m.source}`.replace(/"/g, "&quot;");
+    d.innerHTML = `<div class="top"><div><div class="state">${TITLE[f]}</div><div class="sub2">${SHORT[key] || m.state}</div></div><span class="tip left" data-tip="${tip}">i</span></div>
+      <div class="val" id="v_${key}">–</div>
+      <span class="chip" id="z_${key}">&nbsp;</span>
+      <canvas id="s_${key}"></canvas>`;
+    cards.appendChild(d);
+    const li = document.createElement("li");
+    li.textContent = `${TITLE[f]} · ${SHORT[key]}: ${m.formula}. ${m.source}`;
+    src.appendChild(li);
+  }
+}
+
+function renderFeatures(f) {
+  const bands = Object.keys(INFO.bands);
+  const max = Math.max(...bands.map(b => Math.max(f.bands.ch1[b].rel, f.bands.ch2[b].rel)));
+  $("bands").querySelector("tbody").innerHTML = bands.map(b => {
+    const [lo, hi] = INFO.bands[b];
+    const c1 = f.bands.ch1[b], c2 = f.bands.ch2[b];
+    const col = `var(--${b})`;
+    return `<tr><td><span class="bandname"><span class="sw" style="background:${col}"></span>${b} <span class="hz">${lo}–${hi} Hz</span></span></td>
+      <td>${fmt(c1.abs)}</td><td>${(100 * c1.rel).toFixed(1)}</td>
+      <td>${fmt(c2.abs)}</td><td>${(100 * c2.rel).toFixed(1)}</td>
+      <td class="barcell"><div class="bars"><div style="width:${100 * c1.rel / max}%;background:${col}"></div><div style="width:${100 * c2.rel / max}%;background:${col};opacity:.5"></div></div></td></tr>`;
+  }).join("");
+  for (const [k, v] of Object.entries(f.indices)) {
+    $("v_" + k).textContent = fmt(v);
+    const z = f.z ? f.z[k] : null;
+    const chip = $("z_" + k);
+    if (z === null) { chip.style.visibility = "hidden"; }
+    else {
+      chip.style.visibility = "visible";
+      chip.textContent = `${z >= 0 ? "▲" : "▼"} ${Math.abs(z).toFixed(1)} SD vs baseline`;
+      chip.className = "chip " + (Math.abs(z) < 0.5 ? "" : z > 0 ? "up" : "down");
+    }
+    hist[k].push(v); if (hist[k].length > 120) hist[k].shift();
+    plot($("s_" + k), hist[k], css(`--${fam(k)}`), { spark: true });
+  }
+  $("pulse").textContent = f.pulse_bpm ? `pulse ${f.pulse_bpm} bpm` : "";
+}
+
+function renderState(s, rates) {
+  $("statusText").textContent = s.recording ? `Recording ${s.recording} · ${s.recording_s}s` : s.status;
+  $("dot").className = "dot " + (s.recording ? "rec" : s.source ? "on" : "");
+  if (rates) $("rateText").textContent = s.source ? `EEG ${rates.eeg}/s · PPG ${rates.ppg}/s · ACC ${rates.acc}/s` + (s.replay_pos != null ? ` · t=${s.replay_pos}s` : "") : "";
+  $("winNote").textContent = `${s.window_s} s window`;
+  const bs = $("baselineState"), prog = $("blProg");
+  if (s.baseline === "collecting") {
+    bs.textContent = `baseline: ${s.baseline_left_s}s left`; bs.className = "pill";
+    prog.style.display = "inline-block";
+    prog.firstElementChild.style.width = `${100 * (1 - s.baseline_left_s / s.baseline_total_s)}%`;
+  } else {
+    prog.style.display = "none";
+    bs.textContent = s.baseline === "set" ? "✓ baseline set" : "no baseline";
+    bs.className = "pill" + (s.baseline === "set" ? " ok" : "");
+  }
+  $("contact").textContent = s.leadoff && (s.leadoff[0] || s.leadoff[1]) ? `· lead-off: L=${s.leadoff[0]} R=${s.leadoff[1]}` : "";
+  $("recBtn").textContent = s.recording ? "Stop recording" : "Record";
+  $("recBtn").classList.toggle("on", !!s.recording);
+  const seg = $("segNow");
+  seg.style.display = s.recording && s.segment ? "" : "none";
+  seg.textContent = s.segment ? `block: ${s.segment}` : "";
+}
+
+function connect() {
+  const ws = new WebSocket(`ws://${location.host}/ws`);
+  ws.onmessage = (ev) => {
+    const m = JSON.parse(ev.data);
+    renderState(m.state, m.rates);
+    const s = m.signals || {};
+    const r1 = plot($("eeg1"), s.eeg_ch1, "#e8933a", { symmetric: true });
+    const r2 = plot($("eeg2"), s.eeg_ch2, "#4fb8d6", { symmetric: true });
+    $("r1").textContent = r1 ? `±${fmt(r1[1])} µV` : "";
+    $("r2").textContent = r2 ? `±${fmt(r2[1])} µV` : "";
+    plot($("ppg"), s.ppg_ir, "#ff6a4d", { symmetric: true });
+    plot($("acc"), s.acc_mag, "#8d8a83");
+    if (m.features) renderFeatures(m.features);
+  };
+  ws.onclose = () => { $("statusText").textContent = "server disconnected, retrying…"; setTimeout(connect, 1500); };
+}
+
+async function loadComparison() {
+  const recs = await api("/api/recordings");
+  const keys = Object.keys(INFO.indices);
+  $("cmp").querySelector("thead").innerHTML = `<tr><th>Subject</th><th>Recording</th><th>Block</th>${keys.map(k =>
+    `<th class="st" style="--c:${css(`--${fam(k)}`)}">${TITLE[fam(k)]}<br><span class="note">${SHORT[k]}</span></th>`).join("")}</tr>`;
+  const rows = [];
+  for (const r of recs) {
+    for (const seg of [...(r.segment_order || []), "overall"]) {
+      const st = seg === "overall" ? r.overall : r.segments[seg];
+      if (!st) continue;
+      rows.push(`<tr class="${seg === "overall" ? "overall" : ""}"><td>${r.subject || "–"}</td><td>${r.name}</td><td class="blk">${seg}</td>${keys.map(k => `<td>${st[k] ? fmt(st[k].mean) : "–"}</td>`).join("")}</tr>`);
+    }
+  }
+  $("cmp").querySelector("tbody").innerHTML = rows.join("") || `<tr><td colspan="${keys.length + 3}" class="note">No recordings yet. Record a test above, then press Refresh.</td></tr>`;
+}
+
+function modeChanged() {
+  const m = $("mode").value;
+  $("session").style.display = $("speed").style.display = m === "replay" ? "" : "none";
+  $("device").style.display = m === "live" ? "" : "none";
+}
+
+async function init() {
+  INFO = await api("/api/info");
+  $("samplingNote").textContent = INFO.sampling_note;
+  buildCards();
+  const sessions = await api("/api/sessions");
+  $("session").innerHTML = sessions.map(s => `<option value="${s.path}">${s.path}</option>`).join("");
+  const pref = sessions.find(s => s.name === "sub03-final-test");
+  if (pref) $("session").value = pref.path;
+  modeChanged();
+  $("mode").onchange = modeChanged;
+  $("startBtn").onclick = () => api("/api/source", { mode: $("mode").value, session: $("session").value, device: $("device").value.trim(), speed: +$("speed").value });
+  $("stopBtn").onclick = () => api("/api/stop", {});
+  $("window").onchange = () => api("/api/settings", { window_s: +$("window").value });
+  $("bl30").onclick = () => api("/api/baseline", { seconds: 30 });
+  $("bl60").onclick = () => api("/api/baseline", { seconds: 60 });
+  $("baselineClr").onclick = () => api("/api/baseline/clear", {});
+  $("recBtn").onclick = async () => {
+    if ($("recBtn").textContent.includes("Stop")) { await api("/api/record/stop", {}); loadComparison(); return; }
+    const subj = $("subject").value.trim();
+    const stamp = new Date().toISOString().slice(0, 16).replace(/[-:T]/g, "");
+    const name = $("recName").value.trim() || `${subj || "session"}_${stamp}`;
+    await api("/api/record/start", { name, subject: subj });
+  };
+  document.querySelectorAll("#markers button[data-m]").forEach(b => b.onclick = () => api("/api/marker", { text: b.dataset.m }));
+  $("customBtn").onclick = () => { const t = $("customMarker").value.trim(); if (t) api("/api/marker", { text: t }); $("customMarker").value = ""; };
+  $("refreshCmp").onclick = loadComparison;
+  loadComparison();
+  connect();
+}
+init();
+</script>
+</body>
+</html>
